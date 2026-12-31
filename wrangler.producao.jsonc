@@ -1,5 +1,5 @@
 // Worker de produção da Carol Componentes (domínio próprio). Passo a passo em docs/PUBLICACAO-DOMINIO.md.
-// Antes do primeiro deploy: criar o D1 e o R2 na conta da Carol e colar o database_id abaixo.
+// Publicado em 31/12/2026 na conta Cloudflare da RPM Integra (D1 criado; R2 desligado até a conta ter cartão).
 // Segredos (nunca aqui nem no Git): ADMIN_BOOTSTRAP (obrigatório), RESEND_API_KEY e EMAIL_FROM (opcionais).
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
@@ -18,13 +18,18 @@
     {
       "binding": "DB",
       "database_name": "carol-componentes",
-      // trocar pelo id que o comando "wrangler d1 create carol-componentes" mostrar
-      "database_id": "00000000-0000-4000-8000-000000000000",
+      "database_id": "170a953a-2d80-4b32-ade1-bd0f4bd09e72",
       "migrations_dir": "drizzle"
     }
   ],
-  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "carol-componentes-arquivos" }],
-  "routes": [{ "pattern": "carolcomponentes.com.br", "custom_domain": true }],
+  // R2 (fotos e PDFs enviados pelo admin): ligar quando a conta tiver cartão, com
+  //   npx wrangler r2 bucket create carol-componentes-arquivos
+  // e a linha abaixo de volta. Sem ele o site funciona; o envio de arquivos no admin responde
+  // "Armazenamento de arquivos indisponível" (build/catalog-api.ts).
+  // "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "carol-componentes-arquivos" }],
+  // Endereço principal com www; o endereço sem www redireciona para ele (regra na Cloudflare).
+  "routes": [{ "pattern": "www.carolcomponentes.com.br", "custom_domain": true }],
+  "workers_dev": false,
   "observability": { "enabled": true },
   "preview_urls": false
 }

@@ -2,13 +2,13 @@
 // Build do site para o domínio próprio (Worker de produção, worker/producao.ts):
 // base "/", endereço oficial nas páginas, sitemap e Open Graph, e o /admin falando
 // com a API no mesmo domínio (VITE_CAROL_API_ORIGIN=self, sem modo demonstração).
-//   npm run build:producao                       → https://carolcomponentes.com.br
+//   npm run build:producao                       → https://www.carolcomponentes.com.br (endereço principal, com www)
 //   CAROL_SITE_ORIGIN=https://... npm run build:producao   → outro endereço (ex.: teste)
 import { spawnSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 
 const OUT = 'dist-producao';
-const origin = (process.env.CAROL_SITE_ORIGIN || 'https://carolcomponentes.com.br').replace(/\/$/, '');
+const origin = (process.env.CAROL_SITE_ORIGIN || 'https://www.carolcomponentes.com.br').replace(/\/$/, '');
 const env = { ...process.env, CAROL_PAGES_OUT: OUT, CAROL_PAGES_BASE: '/', CAROL_SITE_ORIGIN: origin, VITE_CAROL_API_ORIGIN: 'self' };
 const result = spawnSync(process.execPath, ['scripts/build-pages.mjs'], { stdio: 'inherit', env });
 if (result.status !== 0) process.exit(result.status || 1);
