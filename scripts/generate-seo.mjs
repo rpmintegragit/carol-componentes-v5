@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 const DIST = process.env.CAROL_PAGES_OUT || 'dist-pages';
-const BASE = process.env.CAROL_PAGES_BASE || '/carol-componentes-v4/';
+const BASE = process.env.CAROL_PAGES_BASE || '/carol-componentes-v5/';
 const ORIGIN = (process.env.CAROL_SITE_ORIGIN || 'https://rpmintegragit.github.io').replace(/\/$/, '');
 const SITE = ORIGIN + BASE;
 

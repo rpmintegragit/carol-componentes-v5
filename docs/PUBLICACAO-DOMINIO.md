@@ -1,7 +1,8 @@
 # Publicação no domínio carolcomponentes.com.br
 
-Plano de publicação da V4 no domínio definitivo da Carol Componentes Industriais.
-Versão do site: 4.3.0. Preparado pela RPM Integra em 30/12/2026.
+Plano de publicação no domínio definitivo da Carol Componentes Industriais.
+Vale para a V5 (5.0.0, com as novidades da 4.4) e para a V4 (4.3.1, a versão validada): vai para o domínio a
+versão que as gestoras aprovarem, com os mesmos passos. Preparado pela RPM Integra em 30/12/2026, revisto em 31/12/2026.
 
 Este documento é o roteiro do dia da publicação: o que precisa existir antes, a ordem
 exata dos passos, os comandos, a conferência depois e como voltar atrás se algo der errado.
@@ -12,7 +13,7 @@ exata dos passos, os comandos, a conferência depois e como voltar atrás se alg
 
 | Ponto | Situação |
 |---|---|
-| Site hoje | V4 em validação no GitHub Pages: https://rpmintegragit.github.io/carol-componentes-v4/ |
+| Site hoje | V5 em validação no GitHub Pages: https://rpmintegragit.github.io/carol-componentes-v5/ (a V4 validada continua em https://rpmintegragit.github.io/carol-componentes-v4/) |
 | Área da equipe (/admin) hoje | Modo demonstração: o que as gestoras salvam fica só no navegador delas |
 | Depois da publicação | Site e área da equipe no endereço https://carolcomponentes.com.br, com banco de dados e arquivos na nuvem: o que as gestoras salvam aparece para todos os visitantes |
 | Hospedagem escolhida | Cloudflare (conta da própria Carol), plano gratuito |
@@ -62,7 +63,7 @@ flowchart LR
 | Conta Cloudflare (plano Free) | DNS, HTTPS, hospedagem, banco e arquivos | Carol cria; RPM entra como membro | A criar |
 | Cartão na conta Cloudflare | Ativar o R2 (armazenamento de arquivos). Sem R2 o site funciona, mas o admin não consegue enviar fotos, PDFs nem as peças da abertura | Carol | A cadastrar. O uso previsto fica dentro da cota gratuita |
 | Node.js 22.13 ou mais novo (24 recomendado) | Gerar o site | RPM | Ok no servidor da RPM |
-| Repositório `rpmintegragit/carol-componentes-v4` | Código do site | RPM | Ok |
+| Repositório `rpmintegragit/carol-componentes-v5` (ou `-v4`, se for a versão aprovada) | Código do site | RPM | Ok |
 | Wrangler 4.92 (já no projeto) | Publicar na Cloudflare | RPM | Ok |
 | Segredo `ADMIN_BOOTSTRAP` | Usuário e senha da área da equipe | Gestora digita a senha; RPM publica | A gerar no dia (item 4.4) |
 | Segredos `RESEND_API_KEY` e `EMAIL_FROM` | Envio automático do e-mail de cotação (opcional) | Carol decide | Opcional, depois do e-mail do domínio |
@@ -196,7 +197,7 @@ Sugestão da RPM: no dia da publicação, ligar o Email Routing para as caixas q
 
 ---
 
-## 8. O que já está pronto e testado (versão 4.4.0)
+## 8. O que já está pronto e testado (V5 5.0.0, que inclui a 4.4.0)
 
 | Peça | Arquivo |
 |---|---|

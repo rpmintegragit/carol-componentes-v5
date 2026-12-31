@@ -2,7 +2,7 @@ import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
 import {fileURLToPath} from 'node:url';
 const project=fileURLToPath(new URL('.',import.meta.url));
-const base=process.env.CAROL_PAGES_BASE||'/carol-componentes-v4/';
+const base=process.env.CAROL_PAGES_BASE||'/carol-componentes-v5/';
 // Build estático: sem VITE_CAROL_API_ORIGIN, as rotas /api/* rodam no navegador (lib/static-backend.ts).
 process.env.VITE_CAROL_STATIC='1';
 export default defineConfig({root:project+'static',base,publicDir:project+'public',resolve:{alias:{'@':project}},plugins:[{name:'carol-pages-paths',enforce:'pre',transform(source,id){

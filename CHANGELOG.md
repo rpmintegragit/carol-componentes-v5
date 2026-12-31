@@ -1,3 +1,12 @@
+# V5 · Projeto separado com as novidades da 4.4 · 31/12/2026 · v5.0.0
+
+Pedido do Ramon (31/12/2026): tirar da V4 as três novidades da 4.4 e publicar uma V5 com todas elas, para as gestoras avaliarem sem mexer no que já validaram.
+
+- Criada a partir do commit 208d8c0 da V4 (v4.4.1), com todo o histórico. Tem tudo o que a V4 tinha até a 4.3.0 e mais a 4.4: página do catálogo com um toque que acompanha o PDF, "Qual peça aguenta?", etiqueta de reposição com QR Code e a correção da galeria dos produtos com muitas fotos.
+- Repositório próprio `rpmintegragit/carol-componentes-v5`, publicado no GitHub Pages em https://rpmintegragit.github.io/carol-componentes-v5/ pelo mesmo workflow (push na main).
+- Única diferença de código para a V4 4.4.1: endereço base `/carol-componentes-v5/` (vite.pages.config.ts, generate-seo.mjs, preview-pages.mjs e workflow), nome e versão do pacote. O admin de demonstração guarda os dados separados por endereço, então o que for testado na V5 não aparece na V4.
+- A V4 voltou ao conteúdo validado da 4.3.0 (v4.3.1). V4 e V5 são independentes: pedido que valha para as duas entra na V4 e vem para a V5 com cherry-pick; nunca fazer merge da V4 na V5 (o histórico da V4 tem o revert da 4.4). Regras em docs/V5-PLANO.md.
+
 # V4 · Botões neutros no admin · 31/12/2026 · v4.4.1
 
 - Admin, aba Catálogo PDF: os botões "Ver" (páginas dos produtos) e "Testar" (quadros) apareciam em vermelho, herdando o estilo do botão Remover. Agora ficam em azul, como as outras ações; só o Remover continua vermelho.

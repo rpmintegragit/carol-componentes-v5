@@ -14,7 +14,7 @@ import type { Product } from './catalog';
 /** endereço do catálogo que acompanha o site (antes de qualquer troca pelo admin) */
 export const CATALOG_PDF_PATH = '/downloads/catalogo-carol-componentes.pdf';
 // Expressão (e não texto) de propósito: o build do GitHub Pages acrescenta o prefixo
-// /carol-componentes-v4 aos textos "/downloads/..." e o arquivo precisa ser reconhecido com e sem ele.
+// /carol-componentes-v5 aos textos "/downloads/..." e o arquivo precisa ser reconhecido com e sem ele.
 const OWN_PDF = /\/downloads\/catalogo-carol-componentes\.pdf$/;
 
 /** Índice "produto → página" de um PDF específico do catálogo. */
