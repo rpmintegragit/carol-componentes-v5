@@ -17,7 +17,7 @@ exata dos passos, os comandos, a conferência depois e como voltar atrás se alg
 | Endereço principal | `https://www.carolcomponentes.com.br` (com www: o mais usado em material de marketing). `carolcomponentes.com.br` redireciona 301 para ele mantendo o caminho |
 | Site | Worker `carol-componentes` com a V4 (4.5.0), site e API no mesmo endereço, HTTPS automático |
 | Banco | D1 `carol-componentes`, migrações aplicadas. No primeiro acesso o Worker carrega o catálogo do projeto |
-| Arquivos enviados pelo admin (R2) | **Desligado**: a conta ainda não tem cartão. O site funciona; o envio de fotos e PDFs pelo admin responde "armazenamento indisponível" até ativar o R2 (passos no `wrangler.producao.jsonc`) |
+| Arquivos enviados pelo admin (R2) | **Ligado em 01/01/2027** (plano gratuito com cartão na conta): bucket `carol-componentes-arquivos` (classe Standard, região ENAM), Worker versão 2eddf26e. Testado no domínio: foto pelo cadastro de produto e PDF pelo Catálogo PDF, abertos por visitante e idênticos ao original; arquivos de teste apagados e nada publicado |
 | Área da equipe | `https://www.carolcomponentes.com.br/admin/`, usuário `admin` (senha com o Ramon) |
 | DNS do carolcomponentes.com.br | Cloudflare (`eve` e `matteo.ns.cloudflare.com`), trocado no Registro.br em 31/12/2026 às 20h08; o DNSSEC antigo do Registro.br saiu na troca (transição de 2 horas do Registro.br). Ligar o DNSSEC da Cloudflare depois, com o DS cadastrado no Registro.br |
 | E-mail do carolcomponentes.com.br | Hostinger (plano Business da Carol): MX `mx1`/`mx2.hostinger.com`, SPF `include:_spf.mail.hostinger.com`, DKIM `hostingermail-a/b/c._domainkey`, DMARC `p=none`, autodiscover/autoconfig. Caixas admin@, vendas@ e lojavirtual@ |
@@ -76,7 +76,7 @@ flowchart LR
 |---|---|---|---|
 | Domínio carolcomponentes.com.br | Endereço do site | Carol (titular) | Registrado no Registro.br, sem site, DNS do próprio Registro.br |
 | Conta Cloudflare (plano Free) | DNS, HTTPS, hospedagem, banco e arquivos | Carol cria; RPM entra como membro | A criar |
-| Cartão na conta Cloudflare | Ativar o R2 (armazenamento de arquivos). Sem R2 o site funciona, mas o admin não consegue enviar fotos, PDFs nem as peças da abertura | Carol | A cadastrar. O uso previsto fica dentro da cota gratuita |
+| Cartão na conta Cloudflare | Ativar o R2 (armazenamento de arquivos). Sem R2 o site funciona, mas o admin não consegue enviar fotos, PDFs nem as peças da abertura | RPM Integra | Feito em 01/01/2027 (cartão virtual fixo). O uso previsto fica dentro da cota gratuita |
 | Node.js 22.13 ou mais novo (24 recomendado) | Gerar o site | RPM | Ok no servidor da RPM |
 | Repositório `rpmintegragit/carol-componentes-v5` (ou `-v4`, se for a versão aprovada) | Código do site | RPM | Ok |
 | Wrangler 4.92 (já no projeto) | Publicar na Cloudflare | RPM | Ok |
@@ -96,7 +96,7 @@ Marque cada item ao concluir. Os comandos rodam na pasta do projeto, no servidor
 - [ ] Gestoras validaram a V4 no link de validação (conteúdo, fotos, linhas, peças da abertura, famílias).
 - [ ] Decisão sobre o e-mail tomada (item 6).
 - [ ] Conta Cloudflare criada, verificação em duas etapas ligada, RPM convidada como administradora.
-- [ ] Cartão cadastrado na conta e R2 ativado (Cloudflare > R2 > Ativar).
+- [x] Cartão cadastrado na conta e R2 ativado (Cloudflare > R2 > Ativar R2), em 01/01/2027.
 - [ ] Último teste local completo sem erro (item 8): `npm run build:producao` e `npm run dev:producao`.
 
 ### 4.2 Colocar o domínio na Cloudflare
@@ -253,7 +253,7 @@ Corrigido durante o teste: a API guardava os endereços de foto e arquivo com o 
 | Arquivos do site (páginas, fotos, PDFs) | Requisições grátis e sem limite | Todo o tráfego de visitantes |
 | Worker (`/api/...`) | 100.000 requisições por dia (zera às 21h de Brasília). Acima disso, essas chamadas recebem erro 429 até a virada | Cerca de 2 por visita (configurações e catálogo): suporta perto de 50 mil visitas por dia |
 | D1 (banco) | 5 milhões de linhas lidas e 100 mil gravadas por dia, até 500 MB por banco, 2 MB por registro, volta no tempo de 7 dias | O catálogo inteiro é um registro de 1,62 MB; a API recusa acima de 1,8 MB |
-| R2 (arquivos enviados) | 10 GB armazenados e operações mensais gratuitas; pede cartão cadastrado | Poucos MB a algumas centenas de MB |
+| R2 (arquivos enviados) | 10 GB armazenados, 1 milhão de gravações e 10 milhões de leituras por mês gratuitos; acima disso US$ 0,0185 por GB por mês (preço para assinaturas novas desde 01/01/2027); pede cartão cadastrado | Poucos MB a algumas centenas de MB |
 
 Atenção ao crescimento do catálogo: hoje o catálogo de 228 produtos e 2.362 medidas ocupa 1,62 MB de 1,8 MB permitidos. Um aumento grande (por exemplo, muitas famílias novas com centenas de medidas) vai pedir que o catálogo seja guardado em partes. A RPM acompanha esse número a cada carga grande.
 

@@ -1,5 +1,5 @@
 // Worker de produção da Carol Componentes (domínio próprio). Passo a passo em docs/PUBLICACAO-DOMINIO.md.
-// Publicado em 31/12/2026 na conta Cloudflare da RPM Integra (D1 criado; R2 desligado até a conta ter cartão).
+// Publicado em 31/12/2026 na conta Cloudflare da RPM Integra (D1 criado); R2 ligado em 01/01/2027 (plano grátis com cartão).
 // Segredos (nunca aqui nem no Git): ADMIN_BOOTSTRAP (obrigatório), RESEND_API_KEY e EMAIL_FROM (opcionais).
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
@@ -22,11 +22,10 @@
       "migrations_dir": "drizzle"
     }
   ],
-  // R2 (fotos e PDFs enviados pelo admin): ligar quando a conta tiver cartão, com
-  //   npx wrangler r2 bucket create carol-componentes-arquivos
-  // e a linha abaixo de volta. Sem ele o site funciona; o envio de arquivos no admin responde
-  // "Armazenamento de arquivos indisponível" (build/catalog-api.ts).
-  // "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "carol-componentes-arquivos" }],
+  // R2 (fotos e PDFs enviados pelo admin): bucket criado em 01/01/2027. Fotos ficam em products/<id>
+  // (servidas em /api/media/<id>) e arquivos em files/<id> (/api/media/files/<id>). Sem o bucket o site
+  // funciona, mas o envio no admin responde "Armazenamento de arquivos indisponível" (build/catalog-api.ts).
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "carol-componentes-arquivos" }],
   // Endereço principal com www; o endereço sem www redireciona para ele (regra na Cloudflare).
   "routes": [{ "pattern": "www.carolcomponentes.com.br", "custom_domain": true }],
   "workers_dev": false,
