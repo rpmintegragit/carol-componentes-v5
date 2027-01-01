@@ -1,3 +1,8 @@
+# V5 · catálogo técnico edição 01/2027 (vindo da V4 4.7.0) · 01/01/2027 · v5.3.0
+
+- PDF do catálogo trocado pela edição 01/2027 enviada pelas gestoras (50 páginas, idêntico ao recebido), no mesmo endereço. Quadros do catálogo técnico nas páginas 3, 13, 20, 31 e 41 e os 16 produtos que citam o catálogo remapeados (antiga 6 a 51 = nova 3 a 48), como na V4.
+- Índice de páginas do visualizador refeito para o PDF novo (`node scripts/catalog-pages.mjs --gravar`, `data/catalog-pages.json`): o localizador, lendo o PDF sozinho pelos códigos e normas, achou os 16 produtos exatamente nas páginas remapeadas, e mais 32 produtos em "Nesta página".
+
 # V5 · rodapé sem sobreposição (vindo da V4 4.6.3) · 01/01/2027 · v5.2.3
 
 - Espaço embaixo do rodapé para o botão flutuante do WhatsApp não cobrir o crédito; "Feito por" alinhado no celular.

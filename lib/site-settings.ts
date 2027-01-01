@@ -104,12 +104,13 @@ export const DEFAULT_TECHNICAL: TechnicalTexts = {
   note: 'Precisa de CAD ou ficha atualizada? Solicite o arquivo específico à equipe.',
 };
 // Quadros originais da seção. "Químicos industriais" saiu na 4.5.0 a pedido das gestoras (31/12/2026).
+// Páginas da edição 01/2027 do catálogo (50 páginas, 4.7.0): cada quadro abre no início da família.
 export const DEFAULT_CHAPTERS: TechnicalChapter[] = [
-  { name: 'Rolamentos e mancais', page: 6, text: 'Esferas, eixos, buchas e conjuntos de apoio.', visible: true },
-  { name: 'Fixação e retenção', page: 16, text: 'Anéis elásticos, arruelas e pinos.', visible: true },
-  { name: 'Ferramentaria', page: 23, text: 'Pinos, punções, molas e chavetas.', visible: true },
-  { name: 'Grampos e fechos', page: 34, text: 'Fixação vertical, horizontal e pneumática.', visible: true },
-  { name: 'Elementos de máquinas', page: 44, text: 'Manípulos, alavancas, cabos e volantes.', visible: true },
+  { name: 'Rolamentos e mancais', page: 3, text: 'Esferas, eixos, buchas e conjuntos de apoio.', visible: true },
+  { name: 'Fixação e retenção', page: 13, text: 'Anéis elásticos, arruelas e pinos.', visible: true },
+  { name: 'Ferramentaria', page: 20, text: 'Pinos, punções, molas e chavetas.', visible: true },
+  { name: 'Grampos e fechos', page: 31, text: 'Fixação vertical, horizontal e pneumática.', visible: true },
+  { name: 'Elementos de máquinas', page: 41, text: 'Manípulos, alavancas, cabos e volantes.', visible: true },
 ];
 /** Quadro tirado do site na 4.5.0: some também de configurações salvas antes dessa versão. */
 const REMOVED_CHAPTERS = ['quimicos-industriais'];
@@ -133,9 +134,9 @@ export function defaultSettings(products: CatalogLike): SiteSettings {
     hero: { pieces: defaultHeroPieces(products) },
     lines,
     catalog: {
-      pdf: { url: '/downloads/catalogo-carol-componentes.pdf', name: 'catalogo-carol-componentes.pdf', size: 3360084 },
+      pdf: { url: '/downloads/catalogo-carol-componentes.pdf', name: 'catalogo-carol-componentes.pdf', size: 10843960 },
       cover: '/images/catalog/capa-catalogo-2027.webp',
-      caption: 'PDF · 60 páginas · Tabelas técnicas por família',
+      caption: 'PDF · 50 páginas · Tabelas técnicas por família',
       note: 'Tabelas originais, com identidade Carol Componentes.',
       chapters: DEFAULT_CHAPTERS.map((c) => ({ ...c })),
       index: { ...(bundledPdfIndex as CatalogIndex), fixed: [] },

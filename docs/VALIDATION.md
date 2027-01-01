@@ -9,7 +9,7 @@
 - CNPJ inválido e telefone ausente devem bloquear; CNPJ válido com DDD registra teste e produz link somente para 5547996180088.
 - Mensagem WhatsApp deve incluir identificação, contexto, medida, quantidade e mensagem; nenhum e-mail real enviado.
 - Área /validacao requer autenticação; pedidos persistem na conta e não executam mudanças automaticamente.
-- PDF: baixar, navegar por família, conferir 60 páginas, nova identidade e contatos Joinville.
+- PDF: baixar, navegar por família, conferir as 50 páginas da edição 01/2027, identidade e contatos Joinville.
 - Acesso por teclado, foco de modais, Escape, contraste e redução de movimento.
 - Conferir contagens de dados, imagens locais e ausência de conteúdo institucional de Curitiba.
 
