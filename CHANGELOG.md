@@ -1,3 +1,7 @@
+# V5 · catálogo técnico no celular (vindo da V4 4.6.2) · 01/01/2027 · v5.2.2
+
+- 1 quadro por fileira no celular e 2 no tablet na seção do catálogo técnico (antes ficavam espremidos no iPhone).
+
 # V5 · rodapé da RPM Integra e segurança (vindos da V4 4.6.1) · 01/01/2027 · v5.2.1
 
 - Rodapé discreto "Feito por RPM Integra · ramon@rpmintegra.com.br · WhatsApp". O Gmail pessoal saiu do site.
