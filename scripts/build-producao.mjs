@@ -21,6 +21,7 @@ writeFileSync(`${OUT}/_headers`, [
   '  X-Frame-Options: SAMEORIGIN',
   '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()',
   '  Strict-Transport-Security: max-age=31536000',
+  "  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://api.whatsapp.com https://wa.me",
   '/assets/*',
   '  Cache-Control: public, max-age=31536000, immutable',
   '/fonts/*',

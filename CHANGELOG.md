@@ -1,3 +1,8 @@
+# V5 · rodapé da RPM Integra e segurança (vindos da V4 4.6.1) · 01/01/2027 · v5.2.1
+
+- Rodapé discreto "Feito por RPM Integra · ramon@rpmintegra.com.br · WhatsApp". O Gmail pessoal saiu do site.
+- Política de conteúdo (CSP) básica no build de produção. O destinatário das cotações por e-mail passou a vir da variável `EMAIL_TO`, com padrão vendas@carolcomponentes.com.br.
+
 # V5 · travas de cobrança do R2 e rolamento no admin (vindos da V4 4.6.0) · 01/01/2027 · v5.2.0
 
 - **Travas de cobrança** (`build/r2-quota.ts`): o site bloqueia envios (e leituras fora do cache) a 80% da faixa grátis do R2, com leituras pelo cache da Cloudflare e índice dos arquivos. O vigia do servidor avisa por e-mail a partir de 50%.

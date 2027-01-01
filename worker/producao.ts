@@ -16,6 +16,7 @@ type Env = {
   ADMIN_INITIAL_HASH?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
+  EMAIL_TO?: string;
 };
 
 const json = (error: string, status: number) =>

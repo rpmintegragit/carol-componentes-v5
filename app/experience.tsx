@@ -1820,16 +1820,16 @@ export default function Experience({
         <div className="container footer-bottom">
           <span>© 2026 Carol Componentes Industriais</span>
           <div className="creator-credit">
-            <span>Desenvolvido por</span>
-            <a href="mailto:ramonpmendesx@gmail.com">Ramon Paulino Mendes</a>
-            <a href="mailto:ramonpmendesx@gmail.com" className="creator-email">
-              ramonpmendesx@gmail.com
+            <span>Feito por</span>
+            <a href="mailto:ramon@rpmintegra.com.br">RPM Integra</a>
+            <a href="mailto:ramon@rpmintegra.com.br" className="creator-email">
+              ramon@rpmintegra.com.br
             </a>
             <a
               href="https://wa.me/5541999751171"
               target="_blank"
               rel="noreferrer"
-              aria-label="WhatsApp de Ramon Paulino Mendes, (41) 99975-1171"
+              aria-label="WhatsApp da RPM Integra, (41) 99975-1171"
             >
               <WhatsAppIcon width={16} height={16} />
               <span>(41) 99975-1171</span>

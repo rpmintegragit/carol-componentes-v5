@@ -6,7 +6,7 @@ import type {Product} from '../lib/catalog';
 import {defaultSettings,sanitizeSettings} from '../lib/site-settings';
 import {cleanList} from '../lib/brand';
 import {podeGravar,registrar,servir,usoR2} from './r2-quota';
-type Env={BUCKET?:R2Bucket;DB?:D1Database;ADMIN_INITIAL_HASH?:string;ADMIN_BOOTSTRAP?:string;RESEND_API_KEY?:string;EMAIL_FROM?:string};
+type Env={BUCKET?:R2Bucket;DB?:D1Database;ADMIN_INITIAL_HASH?:string;ADMIN_BOOTSTRAP?:string;RESEND_API_KEY?:string;EMAIL_FROM?:string;EMAIL_TO?:string};
 const origins=new Set(['https://carolcomponentes.com.br','https://www.carolcomponentes.com.br','https://rpmintegragit.github.io','https://ramonpmendesx1707.github.io','https://carol-componentes-v2.safc-conceicao87.chatgpt.site','http://127.0.0.1:4173','http://127.0.0.1:4174','http://127.0.0.1:8787']);
 const catalogStateId='catalog_v2';
 const siteStateId='site_v4';
@@ -88,7 +88,7 @@ export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promi
  let company=null;try{company=await lookupCompany(p.cnpj)}catch{}
  const data:Contact={id:p.id,cnpj:p.cnpj.replace(/[^A-Z0-9]/ig,'').toUpperCase(),phone,name:String(p.name||'').slice(0,100),source:String(p.source||'Contato geral').slice(0,350),message:String(p.message||'').slice(0,2000),company,items:(Array.isArray(p.items)?p.items:[]).slice(0,100).flatMap(i=>{const product=catalog.products.find(x=>x.id===(i as unknown as {id:number}).id);if(!product)return [];return [{name:product.name,variant:String(i.variant||'').slice(0,250),qty:Math.min(9999,Math.max(1,Math.floor(Number(i.qty)||1)))}]})};
  const html=contactHtml(data);await db.prepare('INSERT INTO cc_contacts VALUES (?,?,?,?,?)').bind(p.id,JSON.stringify(data),html,'pending',Date.now()).run();let sent=false;
- if(env.RESEND_API_KEY&&env.EMAIL_FROM){try{const mail=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':p.id},body:JSON.stringify({from:env.EMAIL_FROM,to:['ramonpmendesx@gmail.com'],subject:'Nova cotação — '+(company?.tradeName||company?.legalName||p.id.slice(0,8)),html,text:contactText(data)})});sent=mail.ok}catch{}}
+ if(env.RESEND_API_KEY&&env.EMAIL_FROM){try{const mail=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':p.id},body:JSON.stringify({from:env.EMAIL_FROM,to:[env.EMAIL_TO||'vendas@carolcomponentes.com.br'],subject:'Nova cotação — '+(company?.tradeName||company?.legalName||p.id.slice(0,8)),html,text:contactText(data)})});sent=mail.ok}catch{}}
  await db.prepare('UPDATE cc_contacts SET status=? WHERE id=?').bind(sent?'sent':'pending',p.id).run();return reply({id:p.id,simulated:!sent,emailStatus:sent?'sent':'pending',whatsappUrl:'https://api.whatsapp.com/send?phone=5547996180088&text='+encodeURIComponent(contactText(data))});
  }
  if(path==='/api/manage/login')await applyAdminBootstrap(db,env.ADMIN_BOOTSTRAP);
