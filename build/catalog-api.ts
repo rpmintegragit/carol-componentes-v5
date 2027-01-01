@@ -6,6 +6,7 @@ import type {Product} from '../lib/catalog';
 import {defaultSettings,sanitizeSettings} from '../lib/site-settings';
 import {cleanList} from '../lib/brand';
 import {podeGravar,registrar,servir,usoR2} from './r2-quota';
+import {patchCatalog} from './catalog-patch';
 type Env={BUCKET?:R2Bucket;DB?:D1Database;ADMIN_INITIAL_HASH?:string;ADMIN_BOOTSTRAP?:string;RESEND_API_KEY?:string;EMAIL_FROM?:string;EMAIL_TO?:string};
 const origins=new Set(['https://carolcomponentes.com.br','https://www.carolcomponentes.com.br','https://rpmintegragit.github.io','https://ramonpmendesx1707.github.io','https://carol-componentes-v2.safc-conceicao87.chatgpt.site','http://127.0.0.1:4173','http://127.0.0.1:4174','http://127.0.0.1:8787']);
 const catalogStateId='catalog_v2';
@@ -41,7 +42,7 @@ export function validateCatalog(input:unknown):Product[]{
 export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promise<unknown>):void}):Promise<Response|null>{
  const url=new URL(request.url),path=url.pathname;if(!['/api/catalog','/api/company','/api/contact','/api/site'].includes(path)&&!path.startsWith('/api/manage/')&&!path.startsWith('/api/media/'))return null;
  const origin=request.headers.get('Origin');const allowed=!origin||origins.has(origin)||origin===url.origin;const headers:Record<string,string>={'Cache-Control':'no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'};
- if(origin&&allowed)headers['Access-Control-Allow-Origin']=origin;headers['Access-Control-Allow-Headers']='Content-Type, Authorization, X-File-Name';headers['Access-Control-Allow-Methods']='GET, POST, PUT, OPTIONS';
+ if(origin&&allowed)headers['Access-Control-Allow-Origin']=origin;headers['Access-Control-Allow-Headers']='Content-Type, Authorization, X-File-Name';headers['Access-Control-Allow-Methods']='GET, POST, PUT, PATCH, OPTIONS';
  const reply=(data:unknown,status=200)=>Response.json(data,{status,headers});if(!allowed)return reply({error:'Origem não autorizada.'},403);if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
  try{
  if(path.startsWith('/api/media/files/')){const id=path.split('/').pop()||'';if(!/^[a-f0-9-]{36}$/.test(id)||!env.BUCKET||!env.DB)return reply({error:'Arquivo não encontrado.'},404);return servir(env.DB,env.BUCKET,request,'files/'+id,{contentType:'application/octet-stream',inline:true},ctx?p=>ctx.waitUntil(p):undefined);/* cache + índice + cotas: build/r2-quota.ts */}
@@ -155,7 +156,10 @@ export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promi
  return reply({url:'/api/media/files/'+id,name,size:bytes.length});/* relativo: o site resolve no próprio endereço */
  }
  if(path==='/api/manage/catalog'){
- if(request.method==='GET')return replyCatalog();if(request.method!=='PUT')return reply({error:'Método inválido.'},405);const p=await request.json() as {products:unknown;revision:number};const products=validateCatalog(p.products);const text=JSON.stringify({products});if(enc.encode(text).length>1800000)return reply({error:'Os dados do catálogo excedem 1,8 MB. Reduza descrições extensas ou divida o acervo antes de importar.'},413);if(p.revision!==head?.revision)return reply({error:'Outro usuário alterou o catálogo. Recarregue antes de salvar.'},409);
+ if(request.method==='GET')return replyCatalog();
+ // Só os produtos que mudaram (build/catalog-patch.ts, v4.7.2); o PUT abaixo segue para cargas grandes.
+ if(request.method==='PATCH'){const r=await patchCatalog(db,catalogStateId,await request.json(),validateCatalog);return reply(r.data,r.status)}
+ if(request.method!=='PUT')return reply({error:'Método inválido.'},405);const p=await request.json() as {products:unknown;revision:number};const products=validateCatalog(p.products);const text=JSON.stringify({products});if(enc.encode(text).length>1800000)return reply({error:'Os dados do catálogo excedem 1,8 MB. Reduza descrições extensas ou divida o acervo antes de importar.'},413);if(p.revision!==head?.revision)return reply({error:'Outro usuário alterou o catálogo. Recarregue antes de salvar.'},409);
  const result=await db.batch([db.prepare('INSERT INTO cc_backups SELECT ?,payload,? FROM cc_state WHERE id=? AND revision=?').bind(crypto.randomUUID(),Date.now(),catalogStateId,p.revision),db.prepare('UPDATE cc_state SET payload=?,revision=revision+1 WHERE id=? AND revision=?').bind(text,catalogStateId,p.revision),db.prepare('DELETE FROM cc_backups WHERE id NOT IN (SELECT id FROM cc_backups ORDER BY created DESC LIMIT 20)')]);if(result[1].meta.changes!==1)return reply({error:'Catálogo alterado em outra sessão. Recarregue.'},409);return reply({products,revision:p.revision+1});
  }
  return reply({error:'Operação não encontrada.'},404);

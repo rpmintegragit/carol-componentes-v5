@@ -1,3 +1,7 @@
+# V5 · salvar produto sem mandar o catálogo inteiro (vindo da V4 4.7.2) · 01/01/2027 · v5.3.2
+
+- Mesma mudança do domínio: o admin manda só os produtos que mudaram (`lib/catalog-diff.ts`, até 40) e o D1 troca cada um no lugar (`build/catalog-patch.ts`, rota PATCH), com as mesmas regras, revisão conferida e cópia de segurança. Ordem nova e cargas grandes seguem inteiras. No GitHub Pages (modo demonstração) o admin continua gravando como antes, no navegador.
+
 # V5 · API leve para o plano gratuito da Cloudflare (vindo da V4 4.7.1) · 01/01/2027 · v5.3.1
 
 - Mesma correção do domínio: o plano gratuito de Workers dá 10 ms de CPU por chamada e a API gastava 30 a 60 ms em toda rota. Catálogo só lido nas rotas que precisam e devolvido sem converter, cotação e configurações pedindo ao D1 só os campos usados, senha em PBKDF2 de 10 mil iterações com troca automática do formato antigo no primeiro login. Vale quando a V5 rodar num Worker; no GitHub Pages a API é simulada no navegador.

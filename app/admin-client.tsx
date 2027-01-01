@@ -5,6 +5,7 @@ import {apiFetch,DEMO_MODE} from '@/lib/api-client';
 import {friendlyError,installPortugueseValidation} from '@/lib/friendly-error';
 import type {Product,Variant} from '@/lib/catalog';
 import {exportCatalog,importCatalog} from '@/lib/catalog-excel';
+import {catalogOps} from '@/lib/catalog-diff';
 import {defaultSettings,normalizeSettings,resolveLines,familyKey,type SiteSettings} from '@/lib/site-settings';
 import {Dashboard,CatalogEditor,BrandsEditor,ContactEditor,TextsEditor,type SiteTools,type Uploaded} from './admin-site';
 import {LinesEditor} from './admin-lines';
@@ -53,8 +54,12 @@ export default function Admin(){
  async function login(e:React.FormEvent){e.preventDefault();await action(async()=>{const d=await call('login',{method:'POST',body:JSON.stringify({username,password})},'');sessionStorage.setItem('carol-admin-token',d.token);setToken(d.token);setMustChange(d.mustChange);setPassword('');if(!d.mustChange)await load(d.token)})}
  function downloadFile(content:string,name:string,type:string){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
  const demoNote=' Neste site de demonstração as alterações ficam guardadas só neste navegador: abra o site aqui mesmo para ver o resultado.';
- async function save(next:Product[]){const d=await call('catalog',{method:'PUT',body:JSON.stringify({products:next,revision})});setProducts(d.products);setRevision(d.revision);setNotice(DEMO_MODE?'Alterações salvas.'+demoNote:'Catálogo publicado. As alterações já estão disponíveis para os visitantes.');}
- async function saveCatalog(next:Product[],message:string){const d=await call('catalog',{method:'PUT',body:JSON.stringify({products:next,revision})});setProducts(d.products);setRevision(d.revision);setNotice(message+(DEMO_MODE?demoNote:''));window.scrollTo({top:0,behavior:'smooth'})}
+ // No domínio, só os produtos que mudaram (v4.7.2): o plano gratuito da Cloudflare dá 10 ms de CPU por chamada e o
+// catálogo inteiro passava disso. Carga grande ou mudança de ordem vai inteira (PUT). Se a troca parcial falhar por outro
+// motivo que não seja conflito, validação ou login, tenta o catálogo inteiro, como antes.
+async function persistCatalog(next:Product[]):Promise<{products:Product[];revision:number}>{const ops=DEMO_MODE?null:catalogOps(products,next);if(ops&&!ops.length)return {products:next,revision};if(ops){try{const d=await call('catalog',{method:'PATCH',body:JSON.stringify({ops,revision})});const byId=new Map(d.products.map(p=>[p.id,p]));return {products:next.map(p=>byId.get(p.id)||p),revision:d.revision}}catch(e){if(e instanceof Error&&/Recarregue|outra sessão|endereços|IDs|Limite|excedem|máximo|nome e categoria|inválid|Entre novamente/i.test(e.message))throw e}}const d=await call('catalog',{method:'PUT',body:JSON.stringify({products:next,revision})});return {products:d.products,revision:d.revision}}
+  async function save(next:Product[]){const d=await persistCatalog(next);setProducts(d.products);setRevision(d.revision);setNotice(DEMO_MODE?'Alterações salvas.'+demoNote:'Catálogo publicado. As alterações já estão disponíveis para os visitantes.');}
+ async function saveCatalog(next:Product[],message:string){const d=await persistCatalog(next);setProducts(d.products);setRevision(d.revision);setNotice(message+(DEMO_MODE?demoNote:''));window.scrollTo({top:0,behavior:'smooth'})}
  async function saveSite(next:SiteSettings,message:string){const d=await call('site',{method:'PUT',body:JSON.stringify({settings:next,revision:siteRevision})});setSite(normalizeSettings(d.settings,defaultSettings(products)));setSiteRevision(d.revision);setPreviews(p=>({...p,...(d.files||{})}));setDirty(false);setNotice(message+(DEMO_MODE?demoNote:''));window.scrollTo({top:0,behavior:'smooth'})}
  async function upload(file:Blob,name:string):Promise<Uploaded>{const r=await apiFetch('/api/manage/file',{method:'POST',body:file,headers:{'Content-Type':file.type,'X-File-Name':encodeURIComponent(name),Authorization:'Bearer '+token}});const d=await r.json().catch(()=>({error:'O servidor não confirmou o envio do arquivo. Tente novamente.'})) as Uploaded&{error?:string};if(!r.ok){if(r.status===401){sessionStorage.removeItem('carol-admin-token');setToken('')}throw Error(d.error||'Não foi possível enviar o arquivo.')}const preview=d.preview;if(preview)setPreviews(p=>({...p,[d.url]:preview}));return d}
  const view=(url:string)=>previews[url]||url;
