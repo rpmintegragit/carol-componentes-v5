@@ -5,8 +5,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowDown, ArrowUp, BookOpen, Check, ChevronRight, Clock, Eye, EyeOff, ExternalLink, FileText,
-  FileUp, ImagePlus, Layers, LoaderCircle, MapPin, Phone, Plus, RotateCcw, Save, Shapes, Sparkles, Trash2, TriangleAlert, Type,
+  FileUp, HardDrive, ImagePlus, Layers, LoaderCircle, MapPin, Phone, Plus, RotateCcw, Save, Shapes, Sparkles, Trash2, TriangleAlert, Type,
 } from 'lucide-react';
+import { AdminBearing } from './admin-bearing';
 import { type Product } from '@/lib/catalog';
 import { maskPhone } from '@/lib/validation';
 import {
@@ -17,6 +18,9 @@ import { WhatsAppIcon } from './whatsapp-icon';
 import { CatalogPagesCard, readCatalog, type ReadResult } from './admin-catalog-pages';
 
 export type Uploaded = { url: string; preview?: string; name: string; size: number };
+/** Uso do espaço de arquivos (R2) que o servidor devolve em /api/manage/r2 (build/r2-quota.ts). */
+export type R2Uso = { bytes: number; arquivos: number; bloqueio: { ativo: boolean; motivo?: string }; limites: { bytes: number } };
+
 export type SiteTools = {
   site: SiteSettings;
   products: Product[];
@@ -423,7 +427,7 @@ export function TextsEditor(t: SiteTools) {
 // =====================================================================
 // PAINEL INICIAL
 // =====================================================================
-export function Dashboard({ site, products, go, demo }: { site: SiteSettings; products: Product[]; go: (tab: string) => void; demo: boolean }) {
+export function Dashboard({ site, products, go, demo, r2 }: { site: SiteSettings; products: Product[]; go: (tab: string) => void; demo: boolean; r2?: R2Uso | null }) {
   const lines = resolveLines(site.lines, products);
   const inLines = new Set(lines.flatMap((l) => l.productIds));
   const loose = products.filter((p) => !inLines.has(p.id)).length;
@@ -444,9 +448,15 @@ export function Dashboard({ site, products, go, demo }: { site: SiteSettings; pr
   ];
   return (
     <div className="adm-panel">
-      <div className="adm-welcome">
-        <h2>O que você quer atualizar hoje?</h2>
-        <p>Escolha uma área. Cada tela mostra como vai ficar e só publica quando você clicar em “Salvar e publicar no site”.{demo ? ' Neste site de demonstração, as alterações ficam guardadas só neste navegador.' : ''}</p>
+      <div className="adm-welcome adm-welcome-art">
+        <AdminBearing className="adm-bearing-welcome" />
+        <div className="adm-welcome-text">
+          <h2>O que você quer atualizar hoje?</h2>
+          <p>Escolha uma área. Cada tela mostra como vai ficar e só publica quando você clicar em “Salvar e publicar no site”.{demo ? ' Neste site de demonstração, as alterações ficam guardadas só neste navegador.' : ''}</p>
+          {r2 && (r2.bloqueio.ativo
+            ? <p className="adm-welcome-r2 warn" role="status"><TriangleAlert size={16} aria-hidden="true" /> Envio de fotos e PDFs pausado para não gerar cobrança. O Ramon já foi avisado por e-mail.</p>
+            : <p className="adm-welcome-r2"><HardDrive size={16} aria-hidden="true" /> Espaço para fotos e PDFs enviados: {formatBytes(r2.bytes) || '0 KB'} de {(r2.limites.bytes / 1e9).toLocaleString('pt-BR')} GB gratuitos</p>)}
+        </div>
       </div>
       <div className="adm-dash">
         {cards.map((c) => (

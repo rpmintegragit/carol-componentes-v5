@@ -1,3 +1,8 @@
+# V5 · travas de cobrança do R2 e rolamento no admin (vindos da V4 4.6.0) · 01/01/2027 · v5.2.0
+
+- **Travas de cobrança** (`build/r2-quota.ts`): o site bloqueia envios (e leituras fora do cache) a 80% da faixa grátis do R2, com leituras pelo cache da Cloudflare e índice dos arquivos. O vigia do servidor avisa por e-mail a partir de 50%.
+- **Rolamento no admin** (`app/admin-bearing.tsx`): em destaque na entrada e no cartão de boas-vindas do Início, junto com o espaço de arquivos usado.
+
 # V5 · correção da gravação do catálogo (vinda da V4 4.5.1) · 01/01/2027 · v5.1.1
 
 - **Correção: gravar o catálogo pelo admin cortava dados que já existiam** (`build/catalog-api.ts`, cherry-pick da V4 4.5.1). A limpeza do servidor guardava no máximo 10 fotos por produto e cortava o código e o rótulo das medidas em 250 caracteres e as células de tabela em 300; 15 produtos têm de 11 a 45 fotos e um tem textos de até 534 caracteres. Os limites agora ficam acima dos dados reais (60 fotos e 600 caracteres).

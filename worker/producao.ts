@@ -22,9 +22,9 @@ const json = (error: string, status: number) =>
   Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
-      const api = await catalogApi(request, env);
+      const api = await catalogApi(request, env, ctx);
       if (api) return api;
     } catch (e) {
       console.error('Falha na API', e);
