@@ -101,3 +101,9 @@
 @media(max-width:900px){
  body:has(.sx-panel) .whatsapp{opacity:0;pointer-events:none;transition:opacity .2s}
 }
+
+/* ---------- Rodapé: crédito da RPM Integra ---------- */
+/* no fim da página o botão flutuante do WhatsApp (fixo a 24 px do pé) não cobre a linha de crédito */
+.footer-bottom{padding-bottom:92px}
+/* no celular, "Feito por" alinhado com "RPM Integra": a regra geral dos spans do rodapé dava margem a eles */
+.footer-bottom .creator-credit span{margin-bottom:0}

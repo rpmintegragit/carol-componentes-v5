@@ -1,3 +1,7 @@
+# V5 · rodapé sem sobreposição (vindo da V4 4.6.3) · 01/01/2027 · v5.2.3
+
+- Espaço embaixo do rodapé para o botão flutuante do WhatsApp não cobrir o crédito; "Feito por" alinhado no celular.
+
 # V5 · catálogo técnico no celular (vindo da V4 4.6.2) · 01/01/2027 · v5.2.2
 
 - 1 quadro por fileira no celular e 2 no tablet na seção do catálogo técnico (antes ficavam espremidos no iPhone).
