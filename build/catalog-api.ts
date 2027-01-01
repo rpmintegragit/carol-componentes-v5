@@ -13,7 +13,15 @@ const siteStateId='site_v4';
 const FILE_LIMIT={pdf:40_000_000,image:6_000_000};
 const enc=new TextEncoder();
 async function digest(s:string){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)))].map(n=>n.toString(16).padStart(2,'0')).join('')}
-async function passwordHash(password:string,salt:string){const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:100000},key,256);return [...new Uint8Array(bits)].map(n=>n.toString(16).padStart(2,'0')).join('')}
+// Senha do admin (v4.7.1): o plano gratuito da Cloudflare dá 10 ms de CPU por chamada e o PBKDF2 de
+// 100 mil iterações gastava uns 25 ms, então o login caía com 503. Hashes novos usam 10 mil iterações
+// ("p10000$sal:hash"); o formato antigo "sal:hash" (100 mil) continua aceito e é trocado pelo novo no
+// primeiro login certo. O login segue limitado a 5 tentativas erradas a cada 15 minutos por IP.
+const PBKDF2_LEGADO=100000,PBKDF2_ATUAL=10000;
+function lerHash(stored:string){const m=/^p(\d{4,7})\$(.+)$/.exec(String(stored||''));const[salt,hash]=(m?m[2]:String(stored||'')).split(':');return{iterations:m?Number(m[1]):PBKDF2_LEGADO,salt:salt||'',hash:hash||''}}
+async function confereSenha(password:string,stored:string){const h=lerHash(stored);return{ok:!!h.salt&&!!h.hash&&equal(await passwordHash(password,h.salt,h.iterations),h.hash),antigo:h.iterations!==PBKDF2_ATUAL}}
+async function novoHash(password:string){const salt=crypto.randomUUID();return 'p'+PBKDF2_ATUAL+'$'+salt+':'+await passwordHash(password,salt,PBKDF2_ATUAL)}
+async function passwordHash(password:string,salt:string,iterations=PBKDF2_LEGADO){const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations},key,256);return [...new Uint8Array(bits)].map(n=>n.toString(16).padStart(2,'0')).join('')}
 function equal(a:string,b:string){let d=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0}
 export function validateCatalog(input:unknown):Product[]{
  if(!Array.isArray(input)||input.length>5000)throw Error('O catálogo deve conter no máximo 5.000 produtos.');const ids=new Set(),slugs=new Set();let variantCount=0;
@@ -40,8 +48,17 @@ export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promi
  if(path.startsWith('/api/media/')){if(!/^\/api\/media\/[a-f0-9-]{36}$/.test(path)||!env.BUCKET||!env.DB)return reply({error:'Imagem não encontrada.'},404);return servir(env.DB,env.BUCKET,request,'products/'+path.split('/').pop(),{contentType:'image/webp'},ctx?p=>ctx.waitUntil(p):undefined);}
  if(path==='/api/company'){const cnpj=url.searchParams.get('cnpj')||'';if(!validCnpj(cnpj))return reply({error:'CNPJ inválido.'},400);try{return reply(await lookupCompany(cnpj))}catch{return reply({error:'Consulta indisponível agora. Continue com seus dados.'},503)}}
  const db=env.DB;if(!db)return reply({error:'Servidor de catálogo ainda não configurado.'},503);
- const seed=JSON.stringify({products:source.products});await db.prepare('INSERT OR IGNORE INTO cc_state(id,payload) VALUES (?,?)').bind(catalogStateId,seed).run();
+ // Plano gratuito: 10 ms de CPU por chamada (v4.7.1). Antes, toda chamada convertia o catálogo embutido
+ // (1,5 MB), tentava gravá-lo e lia e convertia duas vezes o catálogo publicado (1,6 MB): uns 35 ms, e a
+ // Cloudflare passou a derrubar chamadas com 503. Agora uma consulta leve diz a revisão e quantos
+ // produtos há (a contagem roda no D1); o catálogo inteiro só é lido nas rotas que usam os produtos, e
+ // as migrações de instalação (revisão 0 a 2, catálogo quase vazio) só rodam quando se aplicam.
+ let head=await db.prepare("SELECT revision,json_array_length(payload,'$.products') AS total FROM cc_state WHERE id=?").bind(catalogStateId).first<{revision:number;total:number}>();
+ let seedText='';const seedOf=()=>seedText||(seedText=JSON.stringify({products:source.products}));
+ if(!head)await db.prepare('INSERT OR IGNORE INTO cc_state(id,payload) VALUES (?,?)').bind(catalogStateId,seedOf()).run();
  if(env.ADMIN_INITIAL_HASH)await db.prepare('INSERT OR IGNORE INTO cc_state(id,payload) VALUES (?,?)').bind('admin',JSON.stringify({username:'carol',hash:env.ADMIN_INITIAL_HASH,mustChange:true})).run();
+ const precisaMigrar=!head||head.revision<=2||((head.total??0)<10&&source.products.length>=200);
+ if(precisaMigrar){const seed=seedOf();
  let row=await db.prepare('SELECT payload,revision FROM cc_state WHERE id=?').bind(catalogStateId).first<{payload:string;revision:number}>();
  // The V2 was deliberately initialized empty. Promote the first curated pilot seed
  // only if no administrator has edited that pristine revision; never overwrite a live catalog.
@@ -76,12 +93,20 @@ export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promi
   ]);
   if(updated[1].meta.changes===1)row=await db.prepare('SELECT payload,revision FROM cc_state WHERE id=?').bind(catalogStateId).first<{payload:string;revision:number}>();
  }
- const catalog=JSON.parse(row!.payload) as {products:Product[]};
- if(path==='/api/catalog')return reply({...catalog,revision:row!.revision});
+ head=await db.prepare("SELECT revision,json_array_length(payload,'$.products') AS total FROM cc_state WHERE id=?").bind(catalogStateId).first<{revision:number;total:number}>();
+ }
+ // Catálogo inteiro só quando a rota precisa dele. Leitura pública e do admin: o texto guardado vai
+ // direto na resposta, sem converter (o conteúdo é o mesmo de antes, com a revisão junto).
+ const catalogRow=async()=>(await db.prepare('SELECT payload,revision FROM cc_state WHERE id=?').bind(catalogStateId).first<{payload:string;revision:number}>())!;
+ // Rotas que só precisam de alguns campos de cada produto (nome da peça na cotação; id, endereço e
+ // famílias para os valores padrão das configurações): o D1 monta a lista curta, sem o catálogo inteiro.
+ const productFields=async<T>(fields:string[])=>{const obj=fields.map(f=>f==='categories'?"'categories',json(COALESCE(json_extract(value,'$.categories'),'[]'))":`'${f}',json_extract(value,'$.${f}')`).join(',');const r=await db.prepare(`SELECT json_group_array(json_object(${obj})) AS lista FROM cc_state, json_each(cc_state.payload,'$.products') WHERE cc_state.id=?`).bind(catalogStateId).first<{lista:string}>();return JSON.parse(r?.lista||'[]') as T[]};
+ const replyCatalog=async()=>{const r=await catalogRow();if(!/^\{\s*"/.test(r.payload))return reply({...JSON.parse(r.payload),revision:r.revision});return new Response('{"revision":'+Number(r.revision)+','+r.payload.replace(/^\{\s*/,''),{status:200,headers:{...headers,'Content-Type':'application/json'}})};
+ if(path==='/api/catalog')return replyCatalog();
  const siteRow=async()=>db.prepare('SELECT payload,revision FROM cc_state WHERE id=?').bind(siteStateId).first<{payload:string;revision:number}>();
  if(path==='/api/site'){const site=await siteRow();return site?reply({settings:JSON.parse(site.payload),revision:site.revision}):reply({error:'Sem configurações salvas.'},404)}
  if(path!=='/api/manage/file'&&Number(request.headers.get('Content-Length')||0)>16_000_000)return reply({error:'Carga excede 16 MB.'},413);
- if(path==='/api/contact'){
+ if(path==='/api/contact'){const catalog={products:await productFields<Pick<Product,'id'|'name'>>(['id','name'])};
  if(request.method!=='POST')return reply({error:'Método inválido.'},405);const p=await request.json() as Contact&{website?:string};const phone=normalizedPhone(String(p.phone||''));if(!validCnpj(String(p.cnpj||''))||!phone||p.website||!/^[-a-f0-9]{36}$/i.test(p.id||''))return reply({error:'Confira CNPJ e telefone.'},400);
  const old=await db.prepare('SELECT payload FROM cc_contacts WHERE id=?').bind(p.id).first<{payload:string}>();if(old){const data=JSON.parse(old.payload);return reply({id:p.id,simulated:true,whatsappUrl:'https://api.whatsapp.com/send?phone=5547996180088&text='+encodeURIComponent(contactText(data))})}
  const recent=await db.prepare('SELECT count(*) AS n FROM cc_contacts WHERE created>? AND json_extract(payload,\'$.phone\')=?').bind(Date.now()-60000,phone).first<{n:number}>();if((recent?.n||0)>=5)return reply({error:'Aguarde um minuto antes de tentar novamente.'},429);
@@ -95,11 +120,11 @@ export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promi
  const admin=await db.prepare('SELECT payload FROM cc_state WHERE id=?').bind('admin').first<{payload:string}>();if(!admin)return reply({error:'Login ainda não configurado no servidor.'},503);const account=JSON.parse(admin.payload);
  if(path==='/api/manage/login'){
  if(request.method!=='POST')return reply({error:'Método inválido.'},405);const key=await digest(request.headers.get('CF-Connecting-IP')||'local');const attempts=await db.prepare('SELECT attempts,since FROM cc_attempts WHERE id=?').bind(key).first<{attempts:number;since:number}>();if(attempts&&attempts.since>Date.now()-900000&&attempts.attempts>=5)return reply({error:'Muitas tentativas. Aguarde 15 minutos.'},429);
- const p=await request.json() as {username:string;password:string};const[salt,hash]=account.hash.split(':');const computed=await passwordHash(String(p.password||'').slice(0,200),salt);if(p.username!==account.username||!equal(computed,hash)){await db.prepare('INSERT INTO cc_attempts VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET attempts=CASE WHEN since<? THEN 1 ELSE attempts+1 END,since=CASE WHEN since<? THEN ? ELSE since END').bind(key,1,Date.now(),Date.now()-900000,Date.now()-900000,Date.now()).run();return reply({error:'Usuário ou senha incorretos.'},401)}await db.prepare('DELETE FROM cc_attempts WHERE id=?').bind(key).run();const token=crypto.randomUUID()+crypto.randomUUID();await db.prepare('INSERT INTO cc_sessions VALUES (?,?)').bind(await digest(token),Date.now()+4*3600000).run();return reply({token,mustChange:account.mustChange});
+ const p=await request.json() as {username:string;password:string};const senha=String(p.password||'').slice(0,200);const conf=await confereSenha(senha,account.hash);if(p.username!==account.username||!conf.ok){await db.prepare('INSERT INTO cc_attempts VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET attempts=CASE WHEN since<? THEN 1 ELSE attempts+1 END,since=CASE WHEN since<? THEN ? ELSE since END').bind(key,1,Date.now(),Date.now()-900000,Date.now()-900000,Date.now()).run();return reply({error:'Usuário ou senha incorretos.'},401)}await db.prepare('DELETE FROM cc_attempts WHERE id=?').bind(key).run();if(conf.antigo){const atual=account.hash;await db.prepare('UPDATE cc_state SET payload=? WHERE id=? AND json_extract(payload,\'$.hash\')=?').bind(JSON.stringify({...account,hash:await novoHash(senha)}),'admin',atual).run()}const token=crypto.randomUUID()+crypto.randomUUID();await db.prepare('INSERT INTO cc_sessions VALUES (?,?)').bind(await digest(token),Date.now()+4*3600000).run();return reply({token,mustChange:account.mustChange});
  }
  const token=request.headers.get('Authorization')?.replace(/^Bearer /,'')||'';const session=await db.prepare('SELECT expires FROM cc_sessions WHERE id=?').bind(await digest(token)).first<{expires:number}>();if(!session||session.expires<Date.now())return reply({error:'Entre novamente para continuar.'},401);
  if(path==='/api/manage/logout'){await db.prepare('DELETE FROM cc_sessions WHERE id=?').bind(await digest(token)).run();return reply({ok:true})}
- if(path==='/api/manage/password'){if(request.method!=='POST')return reply({error:'Método inválido.'},405);const p=await request.json() as {password:string};if(typeof p.password!=='string'||p.password.length<12||p.password.length>100||!/[A-Z]/.test(p.password)||!/[a-z]/.test(p.password)||!/[0-9]/.test(p.password)||!/[\W_]/.test(p.password))return reply({error:'Use 12 ou mais caracteres, incluindo maiúscula, minúscula, número e símbolo.'},400);const[oldSalt,oldHash]=account.hash.split(':');if(equal(await passwordHash(p.password,oldSalt),oldHash))return reply({error:'Escolha uma senha diferente da inicial.'},400);const salt=crypto.randomUUID();const hash=salt+':'+await passwordHash(p.password,salt);await db.batch([db.prepare('UPDATE cc_state SET payload=? WHERE id=?').bind(JSON.stringify({...account,hash,mustChange:false}),'admin'),db.prepare('DELETE FROM cc_sessions WHERE id<>?').bind(await digest(token))]);return reply({ok:true})}
+ if(path==='/api/manage/password'){if(request.method!=='POST')return reply({error:'Método inválido.'},405);const p=await request.json() as {password:string};if(typeof p.password!=='string'||p.password.length<12||p.password.length>100||!/[A-Z]/.test(p.password)||!/[a-z]/.test(p.password)||!/[0-9]/.test(p.password)||!/[\W_]/.test(p.password))return reply({error:'Use 12 ou mais caracteres, incluindo maiúscula, minúscula, número e símbolo.'},400);if((await confereSenha(p.password,account.hash)).ok)return reply({error:'Escolha uma senha diferente da inicial.'},400);const hash=await novoHash(p.password);await db.batch([db.prepare('UPDATE cc_state SET payload=? WHERE id=?').bind(JSON.stringify({...account,hash,mustChange:false}),'admin'),db.prepare('DELETE FROM cc_sessions WHERE id<>?').bind(await digest(token))]);return reply({ok:true})}
  if(path==='/api/manage/r2')return reply(await usoR2(db));
  if(path==='/api/manage/session')return reply({username:account.username,mustChange:account.mustChange});
  if(account.mustChange)return reply({error:'Troque a senha inicial para administrar o catálogo.'},403);
@@ -111,7 +136,7 @@ export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promi
  const site=await siteRow();
  if(request.method==='GET')return reply(site?{settings:JSON.parse(site.payload),revision:site.revision,files:{}}:{settings:null,revision:0,files:{}});
  if(request.method!=='PUT')return reply({error:'Método inválido.'},405);
- const p=await request.json() as {settings:unknown;revision:number};const clean=sanitizeSettings(p.settings,defaultSettings(catalog.products));const current=site?.revision||0;if((p.revision||0)!==current)return reply({error:'As configurações foram alteradas em outra sessão. Recarregue antes de salvar.'},409);
+ const p=await request.json() as {settings:unknown;revision:number};const clean=sanitizeSettings(p.settings,defaultSettings(await productFields<{id:number;slug?:string;categories:{name:string}[]}>(['id','slug','categories'])));const current=site?.revision||0;if((p.revision||0)!==current)return reply({error:'As configurações foram alteradas em outra sessão. Recarregue antes de salvar.'},409);
  const payload=JSON.stringify(clean);
  if(site){const result=await db.batch([db.prepare('INSERT INTO cc_backups VALUES (?,?,?)').bind(crypto.randomUUID(),JSON.stringify({site:JSON.parse(site.payload),revision:site.revision}),Date.now()),db.prepare('UPDATE cc_state SET payload=?,revision=revision+1 WHERE id=? AND revision=?').bind(payload,siteStateId,current)]);if(result[1].meta.changes!==1)return reply({error:'Configurações alteradas em outra sessão. Recarregue.'},409)}
  else{const result=await db.prepare('INSERT OR IGNORE INTO cc_state(id,payload,revision) VALUES (?,?,1)').bind(siteStateId,payload).run();if(result.meta.changes!==1)return reply({error:'Configurações alteradas em outra sessão. Recarregue.'},409)}
@@ -130,8 +155,8 @@ export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promi
  return reply({url:'/api/media/files/'+id,name,size:bytes.length});/* relativo: o site resolve no próprio endereço */
  }
  if(path==='/api/manage/catalog'){
- if(request.method==='GET')return reply({...catalog,revision:row!.revision});if(request.method!=='PUT')return reply({error:'Método inválido.'},405);const p=await request.json() as {products:unknown;revision:number};const products=validateCatalog(p.products);if(enc.encode(JSON.stringify({products})).length>1800000)return reply({error:'Os dados do catálogo excedem 1,8 MB. Reduza descrições extensas ou divida o acervo antes de importar.'},413);if(p.revision!==row!.revision)return reply({error:'Outro usuário alterou o catálogo. Recarregue antes de salvar.'},409);
- const result=await db.batch([db.prepare('INSERT INTO cc_backups SELECT ?,payload,? FROM cc_state WHERE id=? AND revision=?').bind(crypto.randomUUID(),Date.now(),catalogStateId,p.revision),db.prepare('UPDATE cc_state SET payload=?,revision=revision+1 WHERE id=? AND revision=?').bind(JSON.stringify({products}),catalogStateId,p.revision),db.prepare('DELETE FROM cc_backups WHERE id NOT IN (SELECT id FROM cc_backups ORDER BY created DESC LIMIT 20)')]);if(result[1].meta.changes!==1)return reply({error:'Catálogo alterado em outra sessão. Recarregue.'},409);return reply({products,revision:p.revision+1});
+ if(request.method==='GET')return replyCatalog();if(request.method!=='PUT')return reply({error:'Método inválido.'},405);const p=await request.json() as {products:unknown;revision:number};const products=validateCatalog(p.products);const text=JSON.stringify({products});if(enc.encode(text).length>1800000)return reply({error:'Os dados do catálogo excedem 1,8 MB. Reduza descrições extensas ou divida o acervo antes de importar.'},413);if(p.revision!==head?.revision)return reply({error:'Outro usuário alterou o catálogo. Recarregue antes de salvar.'},409);
+ const result=await db.batch([db.prepare('INSERT INTO cc_backups SELECT ?,payload,? FROM cc_state WHERE id=? AND revision=?').bind(crypto.randomUUID(),Date.now(),catalogStateId,p.revision),db.prepare('UPDATE cc_state SET payload=?,revision=revision+1 WHERE id=? AND revision=?').bind(text,catalogStateId,p.revision),db.prepare('DELETE FROM cc_backups WHERE id NOT IN (SELECT id FROM cc_backups ORDER BY created DESC LIMIT 20)')]);if(result[1].meta.changes!==1)return reply({error:'Catálogo alterado em outra sessão. Recarregue.'},409);return reply({products,revision:p.revision+1});
  }
  return reply({error:'Operação não encontrada.'},404);
  }catch(e){return reply({error:e instanceof Error?e.message:'Não foi possível concluir a operação.'},400)}

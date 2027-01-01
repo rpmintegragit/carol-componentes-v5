@@ -1,3 +1,7 @@
+# V5 · API leve para o plano gratuito da Cloudflare (vindo da V4 4.7.1) · 01/01/2027 · v5.3.1
+
+- Mesma correção do domínio: o plano gratuito de Workers dá 10 ms de CPU por chamada e a API gastava 30 a 60 ms em toda rota. Catálogo só lido nas rotas que precisam e devolvido sem converter, cotação e configurações pedindo ao D1 só os campos usados, senha em PBKDF2 de 10 mil iterações com troca automática do formato antigo no primeiro login. Vale quando a V5 rodar num Worker; no GitHub Pages a API é simulada no navegador.
+
 # V5 · catálogo técnico edição 01/2027 (vindo da V4 4.7.0) · 01/01/2027 · v5.3.0
 
 - PDF do catálogo trocado pela edição 01/2027 enviada pelas gestoras (50 páginas, idêntico ao recebido), no mesmo endereço. Quadros do catálogo técnico nas páginas 3, 13, 20, 31 e 41 e os 16 produtos que citam o catálogo remapeados (antiga 6 a 51 = nova 3 a 48), como na V4.
