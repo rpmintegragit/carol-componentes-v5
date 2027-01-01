@@ -9,6 +9,21 @@ exata dos passos, os comandos, a conferência depois e como voltar atrás se alg
 
 ---
 
+## 0. Situação da publicação (31/12/2026, feita pela RPM Integra a pedido do Ramon)
+
+| Item | Como ficou |
+|---|---|
+| Conta Cloudflare | A da RPM Integra (a mesma do rpmintegra.com.br), plano gratuito. Acesso por token de API guardado no servidor da RPM (`~/.deskcomm-secrets/cloudflare_carol_token`, até 31/01/2027) |
+| Endereço principal | `https://www.carolcomponentes.com.br` (com www: o mais usado em material de marketing). `carolcomponentes.com.br` redireciona 301 para ele mantendo o caminho |
+| Site | Worker `carol-componentes` com a V4 (4.5.0), site e API no mesmo endereço, HTTPS automático |
+| Banco | D1 `carol-componentes`, migrações aplicadas. No primeiro acesso o Worker carrega o catálogo do projeto |
+| Arquivos enviados pelo admin (R2) | **Desligado**: a conta ainda não tem cartão. O site funciona; o envio de fotos e PDFs pelo admin responde "armazenamento indisponível" até ativar o R2 (passos no `wrangler.producao.jsonc`) |
+| Área da equipe | `https://www.carolcomponentes.com.br/admin/`, usuário `admin` (senha com o Ramon) |
+| DNS do carolcomponentes.com.br | Cloudflare (`eve` e `matteo.ns.cloudflare.com`), trocado no Registro.br em 31/12/2026 às 20h08; o DNSSEC antigo do Registro.br saiu na troca (transição de 2 horas do Registro.br). Ligar o DNSSEC da Cloudflare depois, com o DS cadastrado no Registro.br |
+| E-mail do carolcomponentes.com.br | Hostinger (plano Business da Carol): MX `mx1`/`mx2.hostinger.com`, SPF `include:_spf.mail.hostinger.com`, DKIM `hostingermail-a/b/c._domainkey`, DMARC `p=none`, autodiscover/autoconfig. Caixas admin@, vendas@ e lojavirtual@ |
+| caroljo.com.br | DNS na mesma conta Cloudflare desde 31/12/2026. Site: 301 para `https://www.carolcomponentes.com.br/` (com e sem www, qualquer caminho). **E-mail continua na KingHost**: MX `mx-vip-01/02.kinghost.net` e os nomes mail, smtp, pop, imap, webmail, autoconfig, autodiscover e ftp copiados idênticos (conferidos registro a registro antes da troca). A migração do e-mail @caroljo fica para quando houver acesso à KingHost |
+| Voltar atrás | DNS do carolcomponentes: `a.auto.dns.br`/`b.auto.dns.br` no Registro.br. DNS do caroljo: `dns1` a `dns4.kinghost.com.br`. Site: `npx wrangler rollback -c wrangler.producao.jsonc` |
+
 ## 1. Resumo para quem decide
 
 | Ponto | Situação |
@@ -16,7 +31,7 @@ exata dos passos, os comandos, a conferência depois e como voltar atrás se alg
 | Site hoje | V5 em validação no GitHub Pages: https://rpmintegragit.github.io/carol-componentes-v5/ (a V4 validada continua em https://rpmintegragit.github.io/carol-componentes-v4/) |
 | Área da equipe (/admin) hoje | Modo demonstração: o que as gestoras salvam fica só no navegador delas |
 | Depois da publicação | Site e área da equipe no endereço https://carolcomponentes.com.br, com banco de dados e arquivos na nuvem: o que as gestoras salvam aparece para todos os visitantes |
-| Hospedagem escolhida | Cloudflare (conta da própria Carol), plano gratuito |
+| Hospedagem escolhida | Cloudflare (conta da RPM Integra, decisão do Ramon em 31/12/2026), plano gratuito |
 | Custo mensal previsto | R$ 0 de hospedagem dentro dos limites gratuitos (item 9). Para ativar o armazenamento de arquivos (R2) a Cloudflare costuma pedir um cartão cadastrado, sem cobrança dentro da cota |
 | Tempo de trabalho no dia | cerca de 2 horas, mais o tempo de propagação do DNS (normalmente menos de 2 horas, no máximo 24 a 48 horas) |
 | Ponto de atenção | **O domínio hoje não recebe e-mail** (item 6). Os endereços vendas@ e lojavirtual@ que aparecem no site voltam com erro até o e-mail ser configurado |
