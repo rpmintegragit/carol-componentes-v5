@@ -1,3 +1,8 @@
+# V5 · correção da gravação do catálogo (vinda da V4 4.5.1) · 01/01/2027 · v5.1.1
+
+- **Correção: gravar o catálogo pelo admin cortava dados que já existiam** (`build/catalog-api.ts`, cherry-pick da V4 4.5.1). A limpeza do servidor guardava no máximo 10 fotos por produto e cortava o código e o rótulo das medidas em 250 caracteres e as células de tabela em 300; 15 produtos têm de 11 a 45 fotos e um tem textos de até 534 caracteres. Os limites agora ficam acima dos dados reais (60 fotos e 600 caracteres).
+- **R2 ligado** na conta da RPM Integra (commit 2c150a9): bucket `carol-componentes-arquivos` no `wrangler.producao.jsonc`.
+
 # V5 · As melhorias da V4 4.5.0: catálogo técnico editável, busca nova, rolamento no topo e famílias por grupo do menu · 31/12/2026 · v5.1.0
 
 Cherry-pick da V4 4.5.0 (commit 8f0cf8a) e do ajuste do domínio (commit 6b46fb1), como manda o `docs/V5-PLANO.md`. Tudo o que está descrito na entrada 4.5.0 da V4 vale aqui:
