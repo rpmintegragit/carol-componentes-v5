@@ -2,7 +2,7 @@
 // por planilha Excel. A família de um produto é a primeira categoria dele; o campo
 // "seção" acompanha a família. Funções puras: rodam no navegador e nos testes.
 import type { Product } from './catalog';
-import type { ProductLine } from './site-settings';
+import { lineMembers, type ProductLine } from './site-settings';
 import { cleanBrand } from './brand';
 
 export type Family = { id: number; name: string; slug: string; count: number };
@@ -62,33 +62,63 @@ export function applyFamilies(products: Product[], changes: FamilyChanges): Prod
 export type LinePlan = { lines: ProductLine[]; added: { line: string; count: number }[]; removed: { line: string; count: number }[]; outside: number; changed: boolean };
 
 /**
- * Linhas do menu junto com a família: a peça entra nas linhas onde a família nova já
- * aparece e sai das linhas onde estava só por causa da família antiga.
- * "Aparece" = a linha tem outra peça (que não mudou) daquela família.
- * Família nova que ainda não está em nenhuma linha: a peça continua onde estava.
+ * Linhas do menu junto com a família.
+ * · Família vinculada ao grupo (4.5.0): a peça acompanha sozinha (entra se a família nova está
+ *   vinculada, sai se só vinha pela antiga). Se todas as peças de uma família vinculada vão juntas
+ *   para uma família nova que não está em grupo nenhum, é troca de nome: o vínculo acompanha.
+ * · Peça avulsa: entra nas linhas onde a família nova já aparece e sai das linhas onde estava só por
+ *   causa da família antiga. "Aparece" = vinculada ou com outra peça (que não mudou) daquela família.
+ * · Família nova que ainda não está em nenhuma linha: a peça continua onde estava.
  */
 export function planLines(before: Product[], after: Product[], lines: ProductLine[], changedIds: number[]): LinePlan {
   const changed = new Set(changedIds);
   const oldOf = new Map(before.map((p) => [p.id, familyKey(familyOf(p))]));
   const newOf = new Map(after.map((p) => [p.id, familyKey(familyOf(p))]));
-  const added: LinePlan['added'] = [], removed: LinePlan['removed'] = [];
-  const anywhere = new Set(lines.flatMap((l) => l.productIds.filter((id) => !changed.has(id) && newOf.has(id)).map((id) => newOf.get(id)!)));
+  const linkedOf = (l: ProductLine) => new Set((l.families || []).map(familyKey));
+  const presentIn = (l: ProductLine) => {
+    const set = linkedOf(l);
+    for (const id of l.productIds) if (!changed.has(id) && newOf.has(id)) set.add(newOf.get(id)!);
+    return set;
+  };
+  const anywhere = new Set(lines.flatMap((l) => [...presentIn(l)]));
+  // troca de nome de família vinculada: todas as peças foram juntas para uma família nova sem grupo
+  const renamed = new Map<string, string>();
+  for (const key of new Set(lines.flatMap((l) => [...linkedOf(l)]))) {
+    const was = before.filter((p) => familyKey(familyOf(p)) === key);
+    if (!was.length || after.some((p) => familyKey(familyOf(p)) === key)) continue;
+    const targets = new Set(was.map((p) => newOf.get(p.id)));
+    const target = [...targets][0];
+    if (targets.size === 1 && target && !anywhere.has(target)) renamed.set(key, familyOf(after.find((p) => p.id === was[0].id)!));
+  }
   const next = lines.map((l) => {
-    const present = new Set(l.productIds.filter((id) => !changed.has(id) && newOf.has(id)).map((id) => newOf.get(id)!));
+    const linked = linkedOf(l);
+    const present = presentIn(l);
     const ids = new Set(l.productIds);
-    let add = 0, del = 0;
+    const families = l.families && [...linked].some((k) => renamed.has(k)) ? l.families.map((f) => renamed.get(familyKey(f)) ?? f) : l.families;
     for (const id of changed) {
       const nf = newOf.get(id), of = oldOf.get(id);
-      if (!nf || !anywhere.has(nf)) continue;
-      if (present.has(nf)) { if (!ids.has(id)) { ids.add(id); add++; } }
-      else if (ids.has(id) && of && present.has(of)) { ids.delete(id); del++; }
+      if (!nf) continue;
+      if (of && renamed.has(of)) continue; // o vínculo acompanhou a troca de nome
+      if (!anywhere.has(nf)) { if (of && linked.has(of)) ids.add(id); continue; } // continua onde estava
+      if (present.has(nf)) { if (linked.has(nf)) ids.delete(id); else ids.add(id); }
+      else if (of && present.has(of)) ids.delete(id);
     }
+    const same = families === l.families && ids.size === l.productIds.length && l.productIds.every((x) => ids.has(x));
+    return same ? l : { ...l, families, productIds: [...ids] };
+  });
+  // contagem pelo que o visitante vê: peças do grupo antes e depois
+  const added: LinePlan['added'] = [], removed: LinePlan['removed'] = [];
+  lines.forEach((l, i) => {
+    const was = new Set(lineMembers(l, before)), now = new Set(lineMembers(next[i], after));
+    const add = [...changed].filter((id) => now.has(id) && !was.has(id)).length;
+    const del = [...changed].filter((id) => was.has(id) && !now.has(id)).length;
     if (add) added.push({ line: l.name, count: add });
     if (del) removed.push({ line: l.name, count: del });
-    return add || del ? { ...l, productIds: [...ids] } : l;
   });
-  const outside = [...changed].filter((id) => !next.some((l) => l.productIds.includes(id))).length;
-  return { lines: next, added, removed, outside, changed: added.length > 0 || removed.length > 0 };
+  const inAny = new Set(next.flatMap((l) => lineMembers(l, after)));
+  const outside = [...changed].filter((id) => !inAny.has(id)).length;
+  const changedLines = next.some((l, i) => l !== lines[i]);
+  return { lines: next, added, removed, outside, changed: changedLines || added.length > 0 || removed.length > 0 };
 }
 
 export const planText = (plan: LinePlan) => [

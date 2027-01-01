@@ -1,15 +1,14 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import {
-  Search,
   ArrowUpRight,
   ArrowRight,
   Download,
   MapPin,
-  ChevronRight,
 } from "lucide-react";
-import { Pic } from "./pic";
-import { searchProducts } from "@/lib/search";
+import { SearchBox } from "./search-box";
+import { HeroBearing } from "./hero-bearing";
+import type { Group, SearchLine } from "@/lib/search";
 import { shortName, type Product } from "@/lib/catalog";
 import { titleLines, defaultHeroPieces, type HeroPiece } from "@/lib/site-settings";
 
@@ -44,28 +43,6 @@ function nextAngles(prev: number[], from: number, to: number) {
   });
 }
 
-// Engrenagem do fundo (contorno com 12 dentes).
-const GEAR = (() => {
-  const teeth = 12,
-    outer = 100,
-    inner = 84,
-    pts: string[] = [];
-  for (let i = 0; i < teeth; i++) {
-    const a = (i / teeth) * Math.PI * 2;
-    const step = (Math.PI * 2) / teeth;
-    const p = (r: number, t: number) =>
-      `${(Math.cos(t) * r).toFixed(2)} ${(Math.sin(t) * r).toFixed(2)}`;
-    pts.push(
-      p(inner, a),
-      p(inner, a + step * 0.18),
-      p(outer, a + step * 0.28),
-      p(outer, a + step * 0.62),
-      p(inner, a + step * 0.72),
-    );
-  }
-  return `M ${pts.join(" L ")} Z`;
-})();
-
 const SWOOSH = "M 800 770 C 1010 700, 1230 650, 1500 470";
 const LOW_RUN = "M -60 610 C 160 540, 400 570, 660 720";
 
@@ -90,6 +67,10 @@ export function HeroV4({
   onQuery,
   onProduct,
   onBrowse,
+  menuLines,
+  synonyms,
+  onGroup,
+  onHelp,
 }: {
   products: Product[];
   pieces: HeroPiece[];
@@ -98,16 +79,17 @@ export function HeroV4({
   catalogPdf: string;
   query: string;
   onQuery: (s: string) => void;
-  onProduct: (p: Product) => void;
+  onProduct: (p: Product, variant?: string) => void;
   onBrowse: () => void;
+  /** linhas do menu (a busca sugere linha e família) */
+  menuLines: SearchLine[];
+  synonyms?: string[][];
+  onGroup: (g: Group) => void;
+  onHelp: (q: string) => void;
 }) {
-  const ref = useRef<HTMLElement>(null),
-    search = useRef<HTMLFormElement>(null);
-  const [open, setOpen] = useState(false),
-    [index, setIndex] = useState(-1);
+  const ref = useRef<HTMLElement>(null);
   const visible = useRef(true),
     [still, setStill] = useState(false);
-  const results = searchProducts(query).slice(0, 5);
 
   // Movimento reduzido: sem troca automática, sem parallax.
   useEffect(() => {
@@ -209,19 +191,6 @@ export function HeroV4({
     };
   }, [still]);
 
-  useEffect(() => {
-    const close = (e: PointerEvent) => {
-      if (!search.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, []);
-
-  const select = (p: Product) => {
-    setOpen(false);
-    setIndex(-1);
-    onProduct(p);
-  };
   const lines = titleLines(title);
 
   return (
@@ -297,12 +266,8 @@ export function HeroV4({
             pathLength="100"
           />
         </svg>
-        <div className="hx-gear-wrap">
-          <svg className="hx-gear" viewBox="-110 -110 220 220">
-            <path d={GEAR} />
-            <circle r="62" />
-            <circle r="40" />
-          </svg>
+        <div className="hx-bearing-wrap">
+          <HeroBearing hero={ref} still={still} />
         </div>
       </div>
 
@@ -330,100 +295,20 @@ export function HeroV4({
             ))}
           </h1>
           {text && <p className="hx-text hx-in">{text}</p>}
-          <form
-            ref={search}
+          <SearchBox
             className="hx-search hx-in"
-            role="search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (index >= 0 && results[index]) select(results[index]);
-              else setOpen(true);
-            }}
-          >
-            <div className="hx-field">
-              <Search size={20} aria-hidden="true" />
-              <input
-                aria-label="Buscar componente"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-expanded={open && !!query.trim()}
-                aria-controls="quick-results"
-                aria-activedescendant={
-                  index >= 0 ? `quick-result-${index}` : undefined
-                }
-                placeholder="Qual peça move o seu projeto?"
-                value={query}
-                onFocus={() => setOpen(true)}
-                onChange={(e) => {
-                  onQuery(e.target.value);
-                  setIndex(-1);
-                  setOpen(true);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") setOpen(false);
-                  if (e.key === "ArrowDown") {
-                    e.preventDefault();
-                    setOpen(true);
-                    setIndex((i) => Math.min(results.length - 1, i + 1));
-                  }
-                  if (e.key === "ArrowUp") {
-                    e.preventDefault();
-                    setIndex((i) => Math.max(-1, i - 1));
-                  }
-                }}
-              />
-              <button aria-label="Pesquisar">
-                <ArrowRight size={21} />
-              </button>
-            </div>
-            {open && query.trim() && (
-              <div
-                className="quick-results"
-                id="quick-results"
-                role="listbox"
-                aria-label="Resultados da busca"
-              >
-                {results.length ? (
-                  results.map((p, i) => (
-                    <button
-                      type="button"
-                      role="option"
-                      id={`quick-result-${i}`}
-                      aria-selected={i === index}
-                      key={p.id}
-                      onClick={() => select(p)}
-                    >
-                      <Pic src={p.image} alt="" loading="lazy" />
-                      <span>
-                        <strong>{shortName(p)}</strong>
-                        <small>
-                          {p.categories[0]?.name} ·{" "}
-                          {p.variations.length
-                            ? `${p.variations.length} medidas`
-                            : "Referência única"}
-                        </small>
-                      </span>
-                      <ArrowUpRight size={18} />
-                    </button>
-                  ))
-                ) : (
-                  <p>
-                    Nenhuma peça encontrada. Tente outro código ou uma medida.
-                  </p>
-                )}
-                <button
-                  type="button"
-                  className="all-results"
-                  onClick={() => {
-                    setOpen(false);
-                    onBrowse();
-                  }}
-                >
-                  Ver no catálogo <ChevronRight size={17} />
-                </button>
-              </div>
-            )}
-          </form>
+            fieldClassName="hx-field"
+            placeholder="Qual peça move o seu projeto?"
+            products={products}
+            lines={menuLines}
+            synonyms={synonyms}
+            query={query}
+            onQuery={onQuery}
+            onProduct={onProduct}
+            onGroup={onGroup}
+            onBrowse={onBrowse}
+            onHelp={onHelp}
+          />
           <div className="hx-actions hx-in">
             <button type="button" className="hx-cta" onClick={onBrowse}>
               Explorar componentes <ArrowUpRight size={19} />

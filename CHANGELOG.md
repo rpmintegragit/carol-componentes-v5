@@ -1,3 +1,14 @@
+# V5 · As melhorias da V4 4.5.0: catálogo técnico editável, busca nova, rolamento no topo e famílias por grupo do menu · 31/12/2026 · v5.1.0
+
+Cherry-pick da V4 4.5.0 (commit 8f0cf8a) e do ajuste do domínio (commit 6b46fb1), como manda o `docs/V5-PLANO.md`. Tudo o que está descrito na entrada 4.5.0 da V4 vale aqui:
+
+1. Aba "Catálogo técnico" no admin, com a seção como no site; Químicos industriais fora. Na V5, o "Ver a página" usa o mesmo visualizador do site (página certa e códigos destacados). Ao trocar o PDF na aba Catálogo PDF, as páginas dos quadros continuam reposicionadas sozinhas (4.4) e a edição deles fica na aba nova.
+2. Busca nova (plural, erro de digitação, som, sinônimos, códigos e medidas, trechos de outros campos), lista do topo corrigida e peça achada pelo código aberta na medida (usa o mesmo "abrir na medida" da calculadora da 4.4).
+3. Rolamento 3D no lugar da engrenagem do topo.
+4. Linhas do menu com famílias por grupo e peças avulsas.
+
+Conflitos resolvidos à mão: `lib/site-settings.ts` (índice de páginas do PDF da 4.4 junto com os textos do catálogo técnico), `app/admin-site.tsx` (a tabela de quadros saiu do Catálogo PDF, a leitura das páginas ficou), `app/experience.tsx` (importações e o "abrir na medida" da V5), CSS de 4.4 e 4.5 juntos.
+
 # V5 · Projeto separado com as novidades da 4.4 · 31/12/2026 · v5.0.0
 
 Pedido do Ramon (31/12/2026): tirar da V4 as três novidades da 4.4 e publicar uma V5 com todas elas, para as gestoras avaliarem sem mexer no que já validaram.

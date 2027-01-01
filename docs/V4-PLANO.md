@@ -39,6 +39,15 @@ Pedido: "fundo azul, letras brancas e destaques em laranja", o mais próximo pos
 
 Medidas tiradas da referência (952 px) e levadas para 1440 px: título ~62 px com recuo de 0,62 em para a barra; anel laranja com raio --R (15vw, 150–236 px); Nivelar a 1,36 R e −34°, Amortecer a 1,12 R e 147°; legenda a 0,86 R abaixo do centro.
 
+## 4.5.0 (31/12/2026) · catálogo técnico, busca, rolamento e famílias por grupo
+
+- Aba "Catálogo técnico" no admin (quadros "Consultar tabelas" e textos da seção); Químicos industriais fora.
+- Busca nova (`lib/search.ts`, `app/search-box.tsx`): plural, erro de digitação, som, sinônimos, códigos e trechos de outros campos; lista do topo corrigida (ficava por baixo dos botões e com nomes invisíveis).
+- Rolamento 3D no lugar da engrenagem do topo (`app/hero-bearing.tsx`).
+- Linhas do menu com famílias por grupo e peças avulsas (`app/admin-lines.tsx`, `resolveLines` em `lib/site-settings.ts`).
+- Domínio: endereço principal com www, D1 criado, R2 desligado até ter cartão.
+
+## 4.3.1 (31/12/2026) · novidades da 4.4 na V5
 ## 4.4.0 (31/12/2026)
 
 | # | Pedido | O que foi feito |

@@ -17,8 +17,9 @@ import {
 import { downloadFamilySheet, downloadProblems, readFamilySheet } from '@/lib/families-excel';
 import { friendlyError } from '@/lib/friendly-error';
 import { DropZone, Intro, SaveBar, Toggle, type SiteTools } from './admin-site';
+import { resolveLines, type ProductLine } from '@/lib/site-settings';
 
-type Undo = { snapshot: Map<number, Pick<Product, 'categories' | 'section'>>; lines: Map<string, Set<number>> | null; count: number };
+type Undo = { snapshot: Map<number, Pick<Product, 'categories' | 'section'>>; lines: ProductLine[] | null; count: number };
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`;
 
 export function FamiliesEditor(t: SiteTools) {
@@ -41,8 +42,8 @@ export function FamiliesEditor(t: SiteTools) {
     await t.saveCatalog(after, message);
     setUndo({ snapshot, lines: null, count: changed.length });
     if (plan?.changed) {
-      const linesBefore = new Map(t.site.lines.map((l) => [l.id, new Set(l.productIds.filter((id) => ids.has(id)))]));
-      await t.save({ ...t.site, lines: plan.lines }, `${message} Linhas do menu atualizadas: ${planText(plan)}.`);
+      const linesBefore = structuredClone(t.site.lines);
+      await t.save({ ...t.site, lines: plan.lines }, `${message} Linhas do menu atualizadas: ${planText(plan) || 'famílias renomeadas nos grupos'}.`);
       setUndo({ snapshot, lines: linesBefore, count: changed.length });
     }
   }
@@ -51,9 +52,7 @@ export function FamiliesEditor(t: SiteTools) {
     const restored = t.products.map((p) => { const s = undo.snapshot.get(p.id); return s ? { ...p, ...s } : p; });
     await t.saveCatalog(restored, `Desfeito: ${plural(undo.count, 'produto voltou', 'produtos voltaram')} para a família anterior.`);
     if (undo.lines) {
-      const ids = new Set(undo.snapshot.keys());
-      const lines = t.site.lines.map((l) => ({ ...l, productIds: [...new Set([...l.productIds.filter((id) => !ids.has(id)), ...(undo.lines!.get(l.id) || [])])] }));
-      await t.save({ ...t.site, lines }, `Desfeito: ${plural(undo.count, 'produto voltou', 'produtos voltaram')} para a família e as linhas do menu de antes.`);
+      await t.save({ ...t.site, lines: undo.lines }, `Desfeito: ${plural(undo.count, 'produto voltou', 'produtos voltaram')} para a família e as linhas do menu de antes.`);
     }
     setUndo(null);
   });
@@ -318,8 +317,8 @@ function SheetImport({ t, sync, publish }: { t: SiteTools; sync: boolean; publis
           <h3 className="adm-card-title"><span className="adm-step">1</span> Baixe a planilha</h3>
           <p className="adm-help">O modelo já vem com exemplos reais para seguir. A planilha completa traz todos os produtos com a família de hoje: é só trocar a coluna Família dos que precisam mudar.</p>
           <div className="adm-inline-actions">
-            <button type="button" className="admin-primary" disabled={t.busy} onClick={() => t.run(() => downloadFamilySheet(t.products, t.site.lines, 'exemplos'))}><Download size={17} /> Modelo com exemplos</button>
-            <button type="button" disabled={t.busy} onClick={() => t.run(() => downloadFamilySheet(t.products, t.site.lines, 'completa'))}><Download size={17} /> Todos os produtos ({t.products.length})</button>
+            <button type="button" className="admin-primary" disabled={t.busy} onClick={() => t.run(() => downloadFamilySheet(t.products, resolveLines(t.site.lines, t.products), 'exemplos'))}><Download size={17} /> Modelo com exemplos</button>
+            <button type="button" disabled={t.busy} onClick={() => t.run(() => downloadFamilySheet(t.products, resolveLines(t.site.lines, t.products), 'completa'))}><Download size={17} /> Todos os produtos ({t.products.length})</button>
           </div>
         </section>
         <section className="adm-card">

@@ -1,0 +1,173 @@
+/* ==========================================================================
+   Admin 4.5.0 · aba Catálogo técnico (quadros "Consultar tabelas")
+   A prévia repete a seção do site (azul-marinho, linhas finas, laranja nos
+   destaques) para a gestora editar vendo o resultado.
+   ========================================================================== */
+.adm-count{justify-self:end;margin-top:-4px;font-size:12px;font-weight:500;color:#7a8ea2;font-variant-numeric:tabular-nums}
+.adm-count.low{color:#9b5a00}
+.adm-hint{margin-top:-2px;font-size:12.5px;color:#6b8196}
+
+/* ---------- prévia ---------- */
+.adm-tec-preview{display:grid;gap:10px}
+.adm-tec-preview-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+.adm-tec-preview-top .adm-preview-label{margin:0}
+.adm-tec-legend{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#6b8196}
+.adm-tec-site{padding:30px 30px 24px;border-radius:20px;background:radial-gradient(70% 90% at 0% 0%,#0b3f72 0%,#0b3f7200 70%),#052b4d;color:#eef2f6;box-shadow:0 24px 50px -36px #031a30}
+.adm-tec-head{max-width:560px}
+.adm-tec-head small{display:block;margin-bottom:8px;font-size:13px;font-weight:600;color:#c5d7e5}
+.adm4 .adm-tec-head h3{margin:0;font:600 clamp(26px,2.6vw,36px)/1.08 Montserrat,Barlow,sans-serif;letter-spacing:-.03em;color:#fff}
+.adm-tec-head p{margin:12px 0 0;font-size:15px;line-height:1.55;color:#c5d7e5}
+.adm-tec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:26px 0 0;padding:0;list-style:none;border-top:1px solid #36597d;border-left:1px solid #36597d}
+.adm-tec-grid>li{position:relative;min-width:0;border-right:1px solid #36597d;border-bottom:1px solid #36597d}
+.adm-tec-grid>li>button{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;justify-content:stretch;justify-items:stretch;gap:8px;width:100%;height:100%;min-height:172px;margin:0;padding:16px 18px 18px;border:0;border-radius:0;background:none;color:inherit;text-align:left;cursor:pointer;transition:background-color .2s,box-shadow .2s}
+.adm-tec-grid>li>button:hover{background:#ffffff0d}
+.adm-tec-grid>li>button:focus-visible{outline:3px solid #ffb238;outline-offset:-3px}
+.adm-tec-grid>li.on>button{background:#ffb2381a;box-shadow:inset 0 0 0 2px #ffb238}
+.adm-tec-top{display:flex;align-items:center;gap:8px;min-height:22px}
+.adm-tec-grip{color:#8fb0cc;cursor:grab;flex-shrink:0}
+.adm-tec-grid>li.dragging{opacity:.45}
+.adm-tec-grid>li.dragging .adm-tec-grip{cursor:grabbing}
+.adm-tec-grid>li.drop-before::before,.adm-tec-grid>li.drop-after::after{content:'';position:absolute;top:8px;bottom:8px;width:4px;border-radius:4px;background:#ffb238;box-shadow:0 0 12px #ffb238aa;z-index:2}
+.adm-tec-grid>li.drop-before::before{left:-2px}
+.adm-tec-grid>li.drop-after::after{right:-2px}
+.adm-tec-num{font:700 12px/1 Montserrat,sans-serif;letter-spacing:.08em;color:#ffb238}
+.adm-tec-hidden{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;background:#ffffff1f;font-size:11.5px;font-weight:600;color:#dbe6f0}
+.adm-tec-page{margin-left:auto;padding:2px 8px;border:1px solid #36597d;border-radius:20px;font-size:11.5px;font-weight:600;color:#c5d7e5;white-space:nowrap}
+.adm4 .adm-tec-grid strong{font:500 clamp(18px,1.6vw,22px)/1.15 Montserrat,Barlow,sans-serif;letter-spacing:-.015em;color:#fff;overflow-wrap:anywhere}
+.adm-tec-text{font-size:13.5px;line-height:1.45;color:#c5d7e5;overflow-wrap:anywhere}
+.adm-tec-text i{color:#8fa9c1}
+.adm-tec-cta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px;font-size:13px;color:#c5d7e5}
+.adm-tec-grid>li.off>button{background:repeating-linear-gradient(135deg,#ffffff00 0 10px,#ffffff08 10px 20px)}
+.adm-tec-grid>li.off>button>:not(.adm-tec-top){opacity:.45}
+.adm-tec-grid>li.off.on>button{background:repeating-linear-gradient(135deg,#ffb23812 0 10px,#ffb23824 10px 20px)}
+.adm-tec-grid>li.adm-tec-new>button{align-content:center;justify-items:center;gap:6px;text-align:center;color:#ffcf85}
+.adm4 .adm-tec-grid>li.adm-tec-new strong{font-size:17px;color:#ffcf85}
+.adm-tec-new>button span{font-size:12.5px;color:#c5d7e5}
+.adm-tec-grid>li.adm-tec-new>button:hover{background:#ffb23814}
+.adm-tec-note{display:block;margin-top:16px;font-size:13px;color:#c5d7e5}
+
+/* ---------- edição ---------- */
+.adm-tec-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+.adm-tec-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.adm-tec-box-head .adm-card-title{margin:0}
+.adm-tec-box label,.adm-tec-texts label{margin-block:10px}
+.adm-tec-page-row{display:flex;align-items:flex-end;gap:12px}
+.adm-tec-page-row label{flex:0 1 220px;margin-bottom:0}
+.adm-tec-page-row .admin-primary{width:auto;margin:0;flex-shrink:0}
+.adm-tec-box .adm-help{margin-top:8px}
+.adm-tec-box .adm-toggle{justify-self:start;margin-top:4px}
+.adm-tec-box .adm-danger{margin-top:10px}
+.adm-tec-restore{justify-self:start;margin-top:6px}
+.adm-tec-empty{justify-items:start}
+
+/* ---------- aviso na aba Catálogo PDF ---------- */
+.adm-moved{display:flex!important;align-items:center;gap:14px;flex-wrap:wrap}
+.adm-moved>span:nth-child(2){flex:1 1 280px;display:grid;gap:3px}
+.adm-moved strong{color:#052b4d;font-size:16px}
+.adm-moved small{color:#526679;font-size:13.5px}
+.adm-moved .admin-primary{width:auto;margin:0}
+.adm-moved-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#eaf0f6;color:#052b4d;flex-shrink:0}
+
+/* ---------- janela do PDF ---------- */
+.adm-tec-pdf{display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;height:calc(100dvh - 40px);max-width:1100px;padding:18px 20px 20px}
+.adm-tec-pdf>header{display:flex;align-items:center;gap:12px}
+.adm-tec-pdf>header>span{flex:1;display:grid;gap:3px;min-width:0}
+.adm-tec-pdf>header strong{color:#052b4d;font-size:17px}
+.adm-tec-pdf>header small{color:#526679;font-size:13px}
+.adm-tec-pdf iframe{width:100%;height:100%;border:1px solid #d6e0ea;border-radius:12px;background:#eef3f8}
+
+@media(max-width:1180px){
+ .adm-tec-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px){
+ .adm-tec-layout{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+ .adm-tec-site{padding:22px 16px 18px;border-radius:16px}
+ .adm-tec-grid{grid-template-columns:1fr}
+ .adm-tec-grid>li>button{min-height:0}
+ .adm-tec-page-row{flex-wrap:wrap}
+ .adm-tec-pdf>header{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){
+ .adm-tec-grid>li>button{transition:none}
+}
+
+/* ==========================================================================
+   Admin 4.5.0 · Linhas do menu: famílias de cada grupo, peças avulsas e prévia do menu
+   ========================================================================== */
+.adm-grp-preview{display:grid;gap:8px;margin:6px 0 10px}
+.adm-grp-preview .adm-preview-label{margin:0}
+.adm-grp-menu{display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);gap:0;border-radius:14px;overflow:hidden;background:#fff;border:1px solid #d6e0ea;box-shadow:0 16px 34px -26px #031a30}
+.adm-grp-menu-side{display:grid;align-content:start;gap:4px;padding:16px 14px;background:#f5f8fb;border-right:1px solid #e3eaf1}
+.adm-grp-menu-side>small{font:700 11px/1.2 Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6b8196}
+.adm4 .adm-grp-menu-side>strong{font:600 18px/1.2 Montserrat,Barlow,sans-serif;color:#052b4d}
+.adm-grp-menu-side>span{font-size:12.5px;color:#526679;margin-bottom:6px}
+.adm-grp-menu-side ul{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.adm-grp-menu-side li button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 8px;border:0;border-radius:8px;background:none;color:#052b4d;font-size:14px;text-align:left}
+.adm-grp-menu-side li button span{flex:1;min-width:0}
+.adm-grp-menu-side li button b{min-width:22px;padding:1px 7px;border-radius:12px;background:#e3eaf1;font-size:12px;font-weight:600;text-align:center}
+.adm-grp-menu-side li button svg{color:#8ea7bd}
+.adm-grp-menu-side li button.on,.adm-grp-menu-side li button:hover{background:#e6eef6}
+.adm-grp-menu-main{display:grid;align-content:start;gap:10px;padding:14px 16px;min-width:0}
+.adm-4 .adm-grp-menu-main>strong,.adm-grp-menu-main>strong{font-size:16px;color:#052b4d}
+.adm-grp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.adm-grp-card{display:grid;gap:6px;padding:8px;border:1px solid #e3eaf1;border-radius:10px;background:#fff}
+.adm-grp-card img{width:100%;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply;background:#f7f9fc;border-radius:7px}
+.adm-grp-card small{font-size:12px;line-height:1.3;color:#052b4d;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.adm-grp-menu-main em{font-size:12.5px;font-style:normal;color:#6b8196}
+.adm-grp-empty-preview{display:grid;gap:6px;padding:16px;border:1px dashed #b9c8d9;border-radius:14px;background:#f7fafc}
+.adm-grp-empty-preview strong{color:#052b4d;font-size:16px}
+.adm-grp-empty-preview p{margin:0;color:#3d5266;font-size:14px}
+.adm-grp-empty-preview small{color:#6b8196;font-size:12.5px}
+.adm-grp-block{display:grid;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid #e3eaf1}
+.adm-grp-block .adm-subtitle{display:flex;align-items:center;gap:8px;margin:0}
+.adm-grp-block .adm-help{margin:0}
+.adm-grp-fams{display:grid;gap:6px;margin:4px 0 0;padding:0;list-style:none}
+.adm-grp-fams>li{border:1px solid #d6e0ea;border-radius:12px;background:#fff}
+.adm-grp-fams>li.empty{border-style:dashed;background:#fbfcfd}
+.adm-grp-fam{display:flex;align-items:center;gap:8px;padding:6px 8px}
+.adm-grp-fam-name{display:flex!important;align-items:center;justify-content:space-between!important;gap:10px;flex:1;min-width:0;min-height:44px!important;padding:6px 8px!important;border:0!important;background:none!important;text-align:left}
+.adm-grp-fam-name strong{font-size:15px;color:#052b4d}
+.adm-grp-fam-name small{flex:1;font-size:12.5px;color:#6b8196;text-align:right}
+.adm-grp-fam-name svg{flex-shrink:0;color:#8ea7bd;transition:transform .2s}
+.adm-grp-fam-name svg.rot{transform:rotate(90deg)}
+.adm-icon-button{width:36px;min-height:36px!important;padding:0!important;border-radius:9px!important;flex-shrink:0}
+.adm-grp-products{display:grid;gap:4px;margin:0;padding:4px 10px 10px 52px;list-style:none}
+.adm-grp-products li{display:flex;align-items:center;gap:10px;min-height:40px}
+.adm-grp-products img{width:38px;height:38px;object-fit:contain;mix-blend-mode:multiply;background:#f4f7fa;border-radius:7px;flex-shrink:0}
+.adm-grp-products li>span{display:grid;flex:1;min-width:0}
+.adm-grp-products strong{font-size:14px;font-weight:600;color:#052b4d}
+.adm-grp-products small{font-size:12px;color:#6b8196}
+.adm-grp-hint{font-size:12.5px!important;color:#6b8196;min-height:0!important}
+.adm-grp-actions{display:flex;flex-wrap:wrap;gap:8px}
+.adm-grp-actions .admin-primary{width:auto;margin:0}
+.adm-grp-picker{display:grid;gap:10px;padding:12px;border:1px solid #c9d6e2;border-radius:12px;background:#f7fafc}
+.adm-grp-picker ul{display:grid;gap:4px;max-height:340px;overflow:auto;margin:0;padding:0;list-style:none}
+.adm-grp-picker li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:9px;background:#fff}
+.adm-grp-picker li>span{display:grid;flex:1;min-width:0}
+.adm-grp-picker li strong{font-size:14px;color:#052b4d}
+.adm-grp-picker li small{font-size:12px;color:#6b8196}
+.adm-grp-picker li img{width:36px;height:36px;object-fit:contain;mix-blend-mode:multiply;background:#f4f7fa;border-radius:7px;flex-shrink:0}
+.adm-grp-picker li button{min-height:36px!important;padding:4px 10px!important;font-size:13.5px!important;flex-shrink:0}
+.adm-grp-picker li .admin-primary{width:auto;margin:0}
+.adm-grp-new{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;padding-top:8px;border-top:1px solid #e3eaf1}
+.adm-grp-new label{flex:1 1 280px;margin:0}
+.adm-grp-loose{display:grid;gap:8px}
+.adm-grp-loose-fam{border:1px solid #d6e0ea;border-radius:12px;background:#fff}
+.adm-grp-loose-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px}
+.adm-grp-loose-head>span{display:grid}
+.adm-grp-loose-head strong{font-size:15px;color:#052b4d}
+.adm-grp-loose-head small{font-size:12.5px;color:#6b8196}
+.adm-grp-loose-head button{min-height:36px!important;padding:4px 12px!important;font-size:13.5px!important}
+.adm-grp-loose .adm-grp-products{padding-left:14px}
+.adm-grp-none{color:#6b8196}
+.admin-category-options label.via-family{background:#eef4fa;border-color:#b9cde0;cursor:default}
+.admin-category-options label.via-family small{color:#526679}
+@media(max-width:900px){
+ .adm-grp-menu{grid-template-columns:1fr}
+ .adm-grp-menu-side{border-right:0;border-bottom:1px solid #e3eaf1}
+ .adm-grp-products{padding-left:14px}
+ .adm-grp-fam-name small{text-align:left}
+ .adm-grp-fam-name{flex-wrap:wrap}
+}

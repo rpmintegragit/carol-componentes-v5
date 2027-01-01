@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { Fragment, useDeferredValue, useMemo, useState, useEffect, useRef, lazy, Suspense } from "react";
 import { HeroV4 } from "./hero";
 import {
   MotionStory,
@@ -57,10 +57,11 @@ import { BrandPartners, ContactDetails } from "./showcase";
 import { Pic } from "./pic";
 import { FamiliesIndex } from "./families-index";
 import { LinesBar } from "./lines-bar";
-import { searchScores } from "@/lib/search";
+import { Marked, useSearchMarks } from "./search-box";
+import type { Group } from "@/lib/search";
 import { useSiteSettings } from "@/lib/use-site";
 import { cleanList } from "@/lib/brand";
-import { telHref, waNumber } from "@/lib/site-settings";
+import { resolveLines, telHref, waNumber } from "@/lib/site-settings";
 import { WhatsAppIcon } from "./whatsapp-icon";
 import {
   validCnpj,
@@ -283,7 +284,11 @@ export default function Experience({
     [labelItems, setLabelItems] = useState<{ p: Product; variant: string; qty: number }[] | null>(null),
     [replenish, setReplenish] = useState<Replenish | null>(null),
     [hydrated, setHydrated] = useState(false);
-  const activeLine = site.lines.find((l) => l.id === line && l.visible) || null;
+  // grupos do menu com as peças já resolvidas: famílias vinculadas (atuais e futuras) + peças avulsas
+  const menuLines = useMemo(() => resolveLines(site.lines, products), [site.lines, products]);
+  const activeLine = menuLines.find((l) => l.id === line && l.visible) || null;
+  // Quadros "Consultar tabelas" visíveis (aba Catálogo técnico do /admin).
+  const technicalBoxes = site.catalog.chapters.filter((c) => c.visible !== false);
   const lineIds = activeLine ? new Set(activeLine.productIds) : null;
   const inScope = (p: Product) =>
     (!lineIds || lineIds.has(p.id)) &&
@@ -396,7 +401,11 @@ export default function Experience({
   const [selectedPhoto, setSelectedPhoto] = useState("");
   const chosen = detail?.variations.find((v) => v.label === variant);
   const currentImage = selectedPhoto || chosen?.image || detail?.image;
-  const queryScores = searchScores(query);
+  // Busca (lib/search.ts) sobre o catálogo que está no ar, inclusive o editado no /admin.
+  // useDeferredValue: a lista acompanha a digitação sem travar o campo.
+  const deferredQuery = useDeferredValue(query);
+  const search = useSearchMarks(products, menuLines, deferredQuery);
+  const queryScores = search?.scores ?? null;
   const found = products
     .filter(
       (p) =>
@@ -561,7 +570,7 @@ export default function Experience({
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
               e.preventDefault();
-              openProduct(p);
+              openProduct(p, search?.variants.get(p.id));
             }}
           >
             <Pic src={p.image} alt={shortName(p)} loading="lazy" />
@@ -585,10 +594,10 @@ export default function Experience({
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
               e.preventDefault();
-              openProduct(p);
+              openProduct(p, search?.variants.get(p.id));
             }}
           >
-            <h3>{shortName(p)}</h3>
+            <h3>{search?.names.get(p.id) ? <Marked parts={search.names.get(p.id)!} /> : shortName(p)}</h3>
           </a>
           <p>
             {p.brand}{" "}
@@ -605,7 +614,7 @@ export default function Experience({
               onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                 e.preventDefault();
-                openProduct(p);
+                openProduct(p, search?.variants.get(p.id));
               }}
             >
               Ver componente <ChevronRight size={16} />
@@ -626,6 +635,24 @@ export default function Experience({
     );
   }
 
+  function chooseFamily(name: string) {
+    setMenu(false);
+    if (initialProduct) {
+      window.location.assign("/#linha=&familia=" + encodeURIComponent(name));
+      return;
+    }
+    setSupplier("Todos");
+    setQuery("");
+    setOnlySaved(false);
+    setLine("");
+    setCat(name);
+    setPage(1);
+    goSection("catalogo");
+  }
+  function chooseGroup(g: Group) {
+    if (g.kind === "linha") chooseLine(g.id);
+    else chooseFamily(g.name);
+  }
   function chooseLine(id: string, family = "Todas") {
     setMenu(false);
     if (initialProduct) {
@@ -1253,7 +1280,7 @@ export default function Experience({
             ))}
             <div className="mobile-lines" aria-label="Linhas de produtos">
               <strong>Linhas de produtos</strong>
-              {site.lines
+              {menuLines
                 .filter((l) => l.visible)
                 .map((l) => (
                   <button key={l.id} type="button" onClick={() => chooseLine(l.id)}>
@@ -1322,7 +1349,7 @@ export default function Experience({
           </div>
         </div>
         <LinesBar
-          lines={site.lines}
+          lines={menuLines}
           products={products}
           activeLine={line}
           hidden={linesHidden && scrolled}
@@ -1348,6 +1375,9 @@ export default function Experience({
             }}
             onProduct={openProduct}
             onBrowse={() => goSection("catalogo")}
+            menuLines={menuLines}
+            onGroup={chooseGroup}
+            onHelp={(q) => openContact(`Não encontrei no site: ${q}`)}
           />
 
           <section id="catalogo" className="catalog-section section">
@@ -1526,6 +1556,12 @@ export default function Experience({
                       {cat !== "Todas" ? `em ${cat}` : activeLine ? `em ${activeLine.name}` : ""}
                       {cat !== "Todas" && activeLine ? ` · ${activeLine.name}` : ""}
                       {supplier !== "Todos" && ` · ${supplier}`}
+                      {query.trim() && search?.result.corrected && (
+                        <span className="results-fix"> · resultados para “{search.result.corrected}”</span>
+                      )}
+                      {query.trim() && search?.result.partial && !search.result.corrected && (
+                        <span className="results-fix"> · nenhuma peça tem todas as palavras, estas são as mais parecidas</span>
+                      )}
                     </p>
                     <button
                       className={
@@ -1564,8 +1600,24 @@ export default function Experience({
                       <Search size={32} />
                       <h3>Vamos encontrar juntos?</h3>
                       <p>
-                        Tente um código mais curto ou fale com nossa equipe.
+                        {query.trim()
+                          ? `Nenhuma peça encontrada para “${query.trim()}”. Confira a escrita, tente o código ou a medida, ou fale com a nossa equipe.`
+                          : "Tente um código mais curto ou fale com nossa equipe."}
                       </p>
+                      {!!search?.result.groups.length && (
+                        <div className="empty-groups">
+                          {search.result.groups.map((g) => (
+                            <button key={g.kind + g.id} className="chip" onClick={() => chooseGroup(g)}>
+                              {g.kind === "linha" ? "Linha" : "Família"}: <Marked parts={g.parts} />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {query.trim() && (
+                        <button className="button primary" onClick={() => openContact(`Não encontrei no site: ${query.trim()}`)}>
+                          <WhatsAppIcon width={19} height={19} /> Pedir ajuda pelo WhatsApp
+                        </button>
+                      )}
                       <button
                         className="button secondary"
                         onClick={() => {
@@ -1616,15 +1668,16 @@ export default function Experience({
             <div className="container">
               <div className="technical-heading">
                 <div>
-                  <p className="eyebrow">Para quem projeta, compra e mantém</p>
+                  {site.technical.eyebrow && <p className="eyebrow">{site.technical.eyebrow}</p>}
                   <h2>
-                    Detalhes que ajudam
-                    <br />a decidir.
+                    {site.technical.title.split("\n").map((l, i) => (
+                      <Fragment key={i}>
+                        {i > 0 && <br />}
+                        {l}
+                      </Fragment>
+                    ))}
                   </h2>
-                  <p>
-                    Consulte desenhos, códigos e tabelas dimensionais. Navegue
-                    por família ou leve o catálogo completo com você.
-                  </p>
+                  {site.technical.text && <p>{site.technical.text}</p>}
                   <div className="technical-actions">
                     <a className="button yellow" href={site.catalog.pdf.url} download={site.catalog.pdf.name || "catalogo-carol-componentes.pdf"}>
                       <Download size={19} /> Baixar catálogo completo
@@ -1650,24 +1703,23 @@ export default function Experience({
                   </span>
                 </button>
               </div>
-              <div className="family-grid">
-                {site.catalog.chapters.map((f, i) => (
-                  <button key={f.name + i} onClick={() => openFamily(f.page)}>
-                    <span className="family-number">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <h3>{f.name}</h3>
-                    <p>{f.text}</p>
-                    <span className="family-bottom">
-                      Consultar tabelas <Plus size={20} />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <p className="technical-note">
-                Precisa de CAD ou ficha atualizada? Solicite o arquivo
-                específico à equipe.
-              </p>
+              {technicalBoxes.length > 0 && (
+                <div className="family-grid" data-count={technicalBoxes.length}>
+                  {technicalBoxes.map((f, i) => (
+                    <button key={f.name + i} onClick={() => openFamily(f.page)}>
+                      <span className="family-number">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <h3>{f.name}</h3>
+                      {f.text ? <p>{f.text}</p> : <p aria-hidden="true" />}
+                      <span className="family-bottom">
+                        {site.technical.cta} <Plus size={20} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {site.technical.note && <p className="technical-note">{site.technical.note}</p>}
             </div>
           </section>
           <MotionStory
@@ -1679,7 +1731,7 @@ export default function Experience({
             onContact={() => openContact("Entrega para todo o Brasil")}
           />
           <FamiliesIndex
-            lines={site.lines}
+            lines={menuLines}
             products={products}
             onFamily={(lineId, name) => chooseLine(lineId, name)}
             onFreeFamily={(name) => {

@@ -8,8 +8,16 @@ import type { CatalogIndex } from './pdf-pages';
 import bundledPdfIndex from '../data/catalog-pages.json';
 
 export type SiteFile = { url: string; name?: string; size?: number; updatedAt?: number };
-export type ProductLine = { id: string; name: string; visible: boolean; productIds: number[]; emptyMessage: string };
-export type TechnicalChapter = { name: string; text: string; page: number };
+/**
+ * Grupo (linha) da faixa azul do topo. Desde a 4.5.0 o grupo guarda as famílias que pertencem a ele
+ * (todas as peças da família aparecem, inclusive as cadastradas depois) e as peças avulsas
+ * (productIds: peça que entra sem a família inteira). Use resolveLines() para ter as peças do grupo.
+ */
+export type ProductLine = { id: string; name: string; visible: boolean; productIds: number[]; emptyMessage: string; families?: string[] };
+/** Um quadro "Consultar tabelas" da seção Catálogo técnico: abre o PDF na página da família. */
+export type TechnicalChapter = { name: string; text: string; page: number; /** falso = escondido no site sem apagar */ visible?: boolean };
+/** Textos da seção Catálogo técnico da página inicial (aba "Catálogo técnico" do /admin, desde a 4.5.0). */
+export type TechnicalTexts = { eyebrow: string; title: string; text: string; cta: string; note: string };
 export type BrandEntry = { id: string; name: string; logo: string; pdf: SiteFile | null; visible: boolean };
 export type HoursRow = { days: string; hours: string };
 export type Milestone = { year: string; title: string; text: string };
@@ -49,6 +57,7 @@ export type SiteSettings = {
     /** PDFs anteriores do catálogo: produtos que apontam para eles continuam reconhecidos */
     history: string[];
   };
+  technical: TechnicalTexts;
   brands: BrandEntry[];
   contact: {
     salesEmail: string; virtualEmail: string; phone: string; whatsapp: string;
@@ -87,6 +96,24 @@ export function defaultHeroPieces(products: CatalogLike): HeroPiece[] {
   return DEFAULT_HERO.map(({ slug: s, ...piece }) => ({ ...piece, productId: products.find((p) => p.slug === s)?.id ?? null }));
 }
 
+export const DEFAULT_TECHNICAL: TechnicalTexts = {
+  eyebrow: 'Para quem projeta, compra e mantém',
+  title: 'Detalhes que ajudam\na decidir.',
+  text: 'Consulte desenhos, códigos e tabelas dimensionais. Navegue por família ou leve o catálogo completo com você.',
+  cta: 'Consultar tabelas',
+  note: 'Precisa de CAD ou ficha atualizada? Solicite o arquivo específico à equipe.',
+};
+// Quadros originais da seção. "Químicos industriais" saiu na 4.5.0 a pedido das gestoras (31/12/2026).
+export const DEFAULT_CHAPTERS: TechnicalChapter[] = [
+  { name: 'Rolamentos e mancais', page: 6, text: 'Esferas, eixos, buchas e conjuntos de apoio.', visible: true },
+  { name: 'Fixação e retenção', page: 16, text: 'Anéis elásticos, arruelas e pinos.', visible: true },
+  { name: 'Ferramentaria', page: 23, text: 'Pinos, punções, molas e chavetas.', visible: true },
+  { name: 'Grampos e fechos', page: 34, text: 'Fixação vertical, horizontal e pneumática.', visible: true },
+  { name: 'Elementos de máquinas', page: 44, text: 'Manípulos, alavancas, cabos e volantes.', visible: true },
+];
+/** Quadro tirado do site na 4.5.0: some também de configurações salvas antes dessa versão. */
+const REMOVED_CHAPTERS = ['quimicos-industriais'];
+
 export const DEFAULT_HISTORY: Milestone[] = [
   { year: '1984', title: 'O início de uma história', text: 'Em 1984, nascia em Joinville, um dos maiores polos industriais de Santa Catarina, a Carol Rolamentos. Com foco no fornecimento de rolamentos para a indústria, iniciou sua trajetória no mercado local, expandindo gradualmente sua atuação regional e estadual. O primeiro capítulo de uma história marcada pela evolução e pelo compromisso com a indústria.' },
   { year: '1994', title: 'Fortalecimento e expansão', text: 'Sob nova direção, a Carol Rolamentos iniciou uma fase de crescimento e consolidação no mercado industrial. Ampliou seu portfólio com linhas de fixação e componentes para máquinas, estabeleceu parcerias com marcas tradicionais e fortaleceu sua presença em feiras industriais. Sua atuação ultrapassou gradualmente as fronteiras de Santa Catarina, conquistando novos mercados e ampliando seu reconhecimento como distribuidora.' },
@@ -96,10 +123,10 @@ export const DEFAULT_HISTORY: Milestone[] = [
 
 export function defaultSettings(products: CatalogLike): SiteSettings {
   const lines: ProductLine[] = LINE_RULES.map((rule) => {
-    const set = new Set<number>();
-    for (const p of products) if (p.categories.some((c) => rule.families.includes(c.name))) set.add(p.id);
-    for (const id of rule.ids) if (products.some((p) => p.id === id)) set.add(id);
-    return { id: rule.id, name: rule.name, visible: true, productIds: [...set], emptyMessage: EMPTY_LINE_MESSAGE };
+    // famílias do grupo (peças atuais e futuras) + peças avulsas que não vêm pela família
+    const fam = new Set(rule.families.map(familyKey));
+    const ids = rule.ids.filter((id) => products.some((p) => p.id === id && !p.categories.some((c) => fam.has(familyKey(c.name)))));
+    return { id: rule.id, name: rule.name, visible: true, families: [...rule.families], productIds: ids, emptyMessage: EMPTY_LINE_MESSAGE };
   });
   return {
     version: 1,
@@ -110,14 +137,7 @@ export function defaultSettings(products: CatalogLike): SiteSettings {
       cover: '/images/catalog/capa-catalogo-2027.webp',
       caption: 'PDF · 60 páginas · Tabelas técnicas por família',
       note: 'Tabelas originais, com identidade Carol Componentes.',
-      chapters: [
-        { name: 'Rolamentos e mancais', page: 6, text: 'Esferas, eixos, buchas e conjuntos de apoio.' },
-        { name: 'Fixação e retenção', page: 16, text: 'Anéis elásticos, arruelas e pinos.' },
-        { name: 'Ferramentaria', page: 23, text: 'Pinos, punções, molas e chavetas.' },
-        { name: 'Grampos e fechos', page: 34, text: 'Fixação vertical, horizontal e pneumática.' },
-        { name: 'Elementos de máquinas', page: 44, text: 'Manípulos, alavancas, cabos e volantes.' },
-        { name: 'Químicos industriais', page: 52, text: 'Manutenção, proteção e fluidos de corte.' },
-      ],
+      chapters: DEFAULT_CHAPTERS.map((c) => ({ ...c })),
       index: { ...(bundledPdfIndex as CatalogIndex), fixed: [] },
       history: [],
     },
@@ -142,6 +162,7 @@ export function defaultSettings(products: CatalogLike): SiteSettings {
         { days: 'Sexta-feira', hours: '08h–12h · 13h–17h' },
       ],
     },
+    technical: { ...DEFAULT_TECHNICAL },
     texts: {
       topbar: 'De Joinville para todo o Brasil',
       heroTitle: 'Conectando\n*peças*,\nsoluções\ne indústrias.',
@@ -186,13 +207,29 @@ export function sanitizeSettings(input: unknown, fallback: SiteSettings, opts: {
     while (ids.has(id)) id += '-' + (i + 1);
     ids.add(id);
     const productIds = [...new Set((Array.isArray(l?.productIds) ? l.productIds : []).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 5000);
-    return { id, name, visible: l?.visible !== false, productIds, emptyMessage: str(l?.emptyMessage, 300) || EMPTY_LINE_MESSAGE };
+    const seenFam = new Set<string>();
+    const families = (Array.isArray(l?.families) ? l.families : []).map((f) => str(f, 80)).filter((f) => { const k = familyKey(f); if (!f || seenFam.has(k)) return false; seenFam.add(k); return true; }).slice(0, 80);
+    const line: ProductLine = { id, name, visible: l?.visible !== false, productIds, emptyMessage: str(l?.emptyMessage, 300) || EMPTY_LINE_MESSAGE };
+    // configurações antigas (antes da 4.5.0) não têm a lista de famílias: o grupo continua só com as peças
+    if (Array.isArray(l?.families)) line.families = families;
+    return line;
   });
   const c = (raw.catalog || fallback.catalog) as SiteSettings['catalog'];
   const pdf = file(c?.pdf) || fallback.catalog.pdf;
+  // Sem o bloco "technical", as configurações foram salvas antes da 4.5.0: o quadro retirado sai também delas.
+  const legacy = !(raw as { technical?: unknown }).technical;
   const chapters = (Array.isArray(c?.chapters) ? c.chapters : fallback.catalog.chapters).slice(0, 12).map((ch) => ({
     name: str(ch?.name, 80), text: str(ch?.text, 200), page: Math.min(2000, Math.max(1, Math.round(Number(ch?.page) || 1))),
-  })).filter((ch) => ch.name);
+    visible: ch?.visible !== false,
+  })).filter((ch) => ch.name && !(legacy && REMOVED_CHAPTERS.includes(slug(ch.name))));
+  const tr = ((raw as { technical?: Partial<TechnicalTexts> }).technical || fallback.technical || DEFAULT_TECHNICAL) as Partial<TechnicalTexts>;
+  const technical: TechnicalTexts = {
+    eyebrow: str(tr.eyebrow, 60),
+    title: longStr(tr.title, 90).split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 3).join('\n') || DEFAULT_TECHNICAL.title,
+    text: str(tr.text, 240),
+    cta: str(tr.cta, 28) || DEFAULT_TECHNICAL.cta,
+    note: str(tr.note, 180),
+  };
   // Índice de páginas: só números inteiros, páginas dentro do PDF; configurações antigas sem índice
   // ficam com o índice do PDF que acompanha o site quando o PDF continua o mesmo.
   const pageMap = (v: unknown, total: number) => {
@@ -280,6 +317,7 @@ export function sanitizeSettings(input: unknown, fallback: SiteSettings, opts: {
     hero: { pieces },
     lines,
     catalog: { pdf, cover: asset(c?.cover) || fallback.catalog.cover, caption: str(c?.caption, 120), note: str(c?.note, 200), chapters, index, history: pdfHistory },
+    technical,
     brands,
     contact,
     texts,
@@ -310,15 +348,34 @@ export function titleLines(title: string): TitlePart[][] {
 export const plainTitle = (title: string) => titleLines(title).map((line) => line.map((p) => p.text).join('')).join(' ');
 export const formatBytes = (n?: number) => !n ? '' : n >= 1048576 ? (n / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 
-export type LineFamily = { name: string; productIds: number[] };
-/** Famílias (categorias) que aparecem dentro de uma linha, com as peças da linha. */
-export function lineFamilies(line: ProductLine, products: { id: number; name: string; categories: { name: string }[] }[]): LineFamily[] {
+/** Chave de família: sem acento, sem maiúscula e sem espaço sobrando ("Anéis  de Retenção" = "aneis de retencao"). */
+export const familyKey = (name: string) => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+type LineProduct = { id: number; categories: { name: string }[] };
+/** Peças de um grupo: todas as peças das famílias vinculadas (em qualquer categoria) mais as avulsas. */
+export function lineMembers(line: ProductLine, products: LineProduct[]): number[] {
+  const fam = new Set((line.families || []).map(familyKey));
   const ids = new Set(line.productIds);
+  return products.filter((p) => ids.has(p.id) || (fam.size > 0 && p.categories.some((c) => fam.has(familyKey(c.name))))).map((p) => p.id);
+}
+/** Grupos com productIds = peças do grupo (famílias + avulsas). É o que o site e as contas usam. */
+export function resolveLines(lines: ProductLine[], products: LineProduct[]): ProductLine[] {
+  return lines.map((l) => (l.families?.length ? { ...l, productIds: lineMembers(l, products) } : l));
+}
+
+export type LineFamily = { name: string; productIds: number[] };
+/**
+ * Famílias que aparecem dentro de um grupo, com as peças do grupo: primeiro as famílias vinculadas,
+ * na ordem escolhida no admin; depois as famílias das peças avulsas, em ordem alfabética.
+ */
+export function lineFamilies(line: ProductLine, products: { id: number; name: string; categories: { name: string }[] }[]): LineFamily[] {
+  const ids = new Set(lineMembers(line, products));
   const map = new Map<string, number[]>();
   for (const p of products) {
     if (!ids.has(p.id)) continue;
     const family = p.categories[0]?.name || 'Outros';
     map.set(family, [...(map.get(family) || []), p.id]);
   }
-  return [...map.entries()].map(([name, productIds]) => ({ name, productIds })).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  const order = (line.families || []).map(familyKey);
+  const pos = (name: string) => { const i = order.indexOf(familyKey(name)); return i < 0 ? Infinity : i; };
+  return [...map.entries()].map(([name, productIds]) => ({ name, productIds })).sort((a, b) => pos(a.name) - pos(b.name) || a.name.localeCompare(b.name, 'pt-BR'));
 }

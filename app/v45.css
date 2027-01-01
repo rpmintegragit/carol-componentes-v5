@@ -1,0 +1,96 @@
+/* ==========================================================================
+   4.5.0 (31/12/2026)
+   · Catálogo técnico: a grade dos quadros "Consultar tabelas" fecha certinho
+     com qualquer quantidade de quadros (aba Catálogo técnico do /admin).
+   · Busca nova: lista de sugestões do topo e do catálogo (lib/search.ts).
+   ========================================================================== */
+
+/* ---------- Catálogo técnico ---------- */
+.family-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.family-grid>button{grid-column:span 2;min-width:0}
+/* última fileira com 2 quadros: cada um ocupa metade; com 1 quadro: a largura toda */
+.family-grid>button:nth-child(3n+1):nth-last-child(2),
+.family-grid>button:nth-child(3n+1):nth-last-child(2)~button{grid-column:span 3}
+.family-grid>button:nth-child(3n+1):last-child{grid-column:span 6}
+/* 4 quadros: 2 por fileira */
+.family-grid[data-count="4"]>button:nth-child(n){grid-column:span 3}
+@media(max-width:560px){
+ .family-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .family-grid>button:nth-child(n),.family-grid[data-count="4"]>button:nth-child(n){grid-column:span 1}
+ .family-grid>button:nth-child(2n+1):last-child{grid-column:span 2}
+}
+
+/* ---------- Busca: caixa do topo (app/search-box.tsx) ---------- */
+/* a lista fica acima dos botões e do texto do topo (antes eles passavam por cima dela) */
+.sx{position:relative;z-index:30}
+.sx-field input{outline:none!important;box-shadow:none!important;border:0!important;border-radius:0;background:none}
+.hx-field>.sx-clear{width:34px;height:34px;margin-right:2px;border-radius:50%;background:none;box-shadow:none;color:#cbd8e6}
+.hx-field>.sx-clear:hover{background:#ffffff1a;color:#fff;filter:none}
+.hx-field>.sx-clear svg{transition:none}
+.hx-field>.sx-clear:hover svg{transform:none}
+.sx-panel{position:absolute;top:calc(100% + 10px);left:0;width:min(520px,calc(100vw - 32px));max-height:min(72vh,580px);overflow:auto;overscroll-behavior:contain;z-index:40;padding:8px;border-radius:14px;background:#fff;color:#0f2038;text-align:left;box-shadow:0 30px 60px -18px #000c1fcc,0 0 0 1px #0b2f5714;font-family:'Source Sans','Segoe UI',sans-serif;animation:sx-in .16s ease-out}
+@keyframes sx-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.sx-panel mark{padding:0 1px;border-radius:3px;background:#ffe2a3;color:inherit}
+.sx-note{margin:2px 4px 6px;padding:8px 10px;border-radius:9px;background:#f3f6f9;font-size:13.5px;line-height:1.4;color:#526679}
+.sx-note strong{color:#0f2038}
+.sx-note-end{margin-top:6px}
+.sx-section+.sx-section{margin-top:4px;padding-top:4px;border-top:1px solid #e6edf3}
+.sx-label{display:block;padding:8px 12px 4px;font:700 11px/1.2 Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#6b8196}
+.sx-group,.sx-hit{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:9px 10px;border:0;border-radius:10px;background:none;color:inherit;text-align:left;cursor:pointer;transition:background-color .12s}
+.sx-group:hover,.sx-group[aria-selected=true],.sx-hit:hover,.sx-hit[aria-selected=true]{background:#edf2f7}
+.sx-group[aria-selected=true],.sx-hit[aria-selected=true]{box-shadow:inset 3px 0 0 #f08a0b}
+.sx-group-icon{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border-radius:9px;background:#eaf0f6;color:#0b4a8b}
+.sx-group-name{flex:1;min-width:0;font-weight:600;font-size:15px;line-height:1.25}
+.sx-group small{flex-shrink:0;font-size:12.5px;color:#6b8196}
+.sx-group>svg,.sx-hit>svg{flex-shrink:0;color:#8ea7bd}
+.sx-thumb{display:grid;place-items:center;flex-shrink:0;width:54px;height:54px;border-radius:9px;background:#f4f7fa;overflow:hidden}
+.sx-thumb img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.sx-hit-text{display:grid;gap:2px;flex:1;min-width:0}
+.sx-hit-text strong{font-weight:600;font-size:15px;line-height:1.28;color:#0f2038;overflow-wrap:anywhere}
+.sx-hit-text small{font-size:12.5px;color:#6b8196}
+.sx-snippet{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;font-size:12.5px;line-height:1.4;color:#3d5266}
+.sx-snippet b{font-weight:600;color:#526679}
+.sx-empty{padding:12px 12px 10px}
+.sx-empty p{margin:0 0 12px;font-size:14px;line-height:1.5;color:#3d5266}
+.sx-empty strong{color:#0f2038}
+.sx-help{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border:0;border-radius:9px;background:#087e53;color:#fff;font-weight:600;font-size:14.5px;cursor:pointer}
+.sx-help:hover{background:#05613f}
+.sx-all{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:6px;padding:12px;border:0;border-top:1px solid #e6edf3;border-radius:0 0 8px 8px;background:none;color:#0b4a8b;font-weight:600;font-size:14.5px;cursor:pointer}
+.sx-all:hover{background:#f3f6f9}
+.sx-group:focus-visible,.sx-hit:focus-visible,.sx-all:focus-visible,.sx-help:focus-visible{outline:3px solid #f08a0b;outline-offset:-3px}
+
+/* ---------- Busca: lista do catálogo ---------- */
+.product-card h3 mark{padding:0 1px;border-radius:3px;background:#ffe2a3;color:inherit}
+.results-fix{font-weight:400;color:#8a5a00}
+.empty-groups{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 4px}
+.empty-groups .chip{display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 14px;border:1px solid #c7d4e1;border-radius:20px;background:#fff;color:#052b4d;font-size:14px;cursor:pointer}
+.empty-groups .chip:hover{border-color:#6a85a0}
+.empty-groups mark{background:none;color:inherit;font-weight:700}
+.empty-state .button.primary{margin-top:10px}
+
+@media(max-width:560px){
+ .sx-panel{width:100%;max-height:min(66vh,520px)}
+ .sx-thumb{width:46px;height:46px}
+ .sx-group small{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .sx-panel{animation:none}
+}
+
+/* ---------- Rolamento do fundo do topo (app/hero-bearing.tsx), no lugar da engrenagem ---------- */
+.hx-bearing-wrap{position:absolute;right:calc(var(--R) * -.35);top:calc(50% - var(--R) * 1.35);width:calc(var(--R) * 2.1);aspect-ratio:1;transform:translate3d(calc(var(--mx) * -10px),calc(var(--sy) * -70px + var(--my) * -8px),0);animation:hx-fade-only 2.2s ease .6s both;pointer-events:none}
+.hx-bearing{display:block;width:100%;height:100%}
+@media(max-width:900px){
+ /* tablet e celular: no alto, à direita do título (onde sobra espaço) */
+ .hx-bearing-wrap{right:calc(var(--R) * -.55);top:calc(var(--R) * .15);width:calc(var(--R) * 2.4)}
+}
+@media(max-width:560px){
+ .hx-bearing-wrap{right:calc(var(--R) * -1.05);top:calc(var(--R) * -.1);width:calc(var(--R) * 2.4);opacity:.85}
+}
+@media(prefers-reduced-motion:reduce){
+ .hx-bearing-wrap{transform:none}
+}
+/* celular: o botão flutuante do WhatsApp sai da frente enquanto a lista de sugestões está aberta */
+@media(max-width:900px){
+ body:has(.sx-panel) .whatsapp{opacity:0;pointer-events:none;transition:opacity .2s}
+}

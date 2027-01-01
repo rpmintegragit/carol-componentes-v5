@@ -26,10 +26,6 @@
 .hx-run path{fill:none;stroke-linecap:round;stroke-dasharray:9 91;stroke-dashoffset:100;animation:hx-run 5.2s cubic-bezier(.45,0,.25,1) 1.8s infinite}
 .hx-run .hx-low-run{stroke-dasharray:14 86;animation-duration:7.5s;animation-delay:3s}
 @keyframes hx-run{0%{stroke-dashoffset:100;opacity:0}12%{opacity:1}70%{opacity:1}100%{stroke-dashoffset:-2;opacity:0}}
-.hx-gear-wrap{position:absolute;right:calc(var(--R) * -.62);top:calc(54% - var(--R) * 1.02);width:calc(var(--R) * 2.05);aspect-ratio:1;transform:translate3d(calc(var(--mx) * -10px),calc(var(--sy) * -70px + var(--my) * -8px),0) rotate(calc(var(--sy) * 50deg));animation:hx-fade-only 2.2s ease .6s both}
-.hx-gear{width:100%;height:100%;fill:none;animation:hx-spin 150s linear infinite}
-.hx-gear path,.hx-gear circle{stroke:#a8d0ff3d;stroke-width:1.3px;vector-effect:non-scaling-stroke}
-.hx-gear circle:last-child{stroke:#a8d0ff29}
 
 /* ---------- grade ---------- */
 .hx-grid{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:clamp(20px,3.4vw,56px);align-items:center;min-height:clamp(540px,calc(100svh - 300px),680px);padding-block:clamp(26px,4vh,48px) clamp(18px,3vh,34px)}
@@ -207,7 +203,6 @@
 @media(prefers-reduced-motion:reduce){
  .hx *,.hx *::before,.hx *::after{animation:none!important;transition:none!important}
  .hx-stage,.hx-lines,.hx-run{translate:none}
- .hx-gear-wrap{transform:none}
 }
 .hx-still *,.hx-still *::before,.hx-still *::after{animation:none!important;transition:none!important}
 .hx-still .hx-par,.hx-still .hx-tilt{transform:none}

@@ -2,19 +2,19 @@
 // Telas de manutenção do site (V4): linhas do menu, catálogo PDF, marcas e
 // catálogos, contato e horários, textos. Pensadas para uso sem conhecimento
 // técnico: tudo com pré-visualização, avisos claros e confirmação antes de apagar.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Clock, Eye, EyeOff, ExternalLink, FileText,
-  FileUp, ImagePlus, Layers, LoaderCircle, MapPin, Phone, Plus, RotateCcw, Save, Search, Shapes, Sparkles, Trash2, TriangleAlert, Type,
+  ArrowDown, ArrowUp, BookOpen, Check, ChevronRight, Clock, Eye, EyeOff, ExternalLink, FileText,
+  FileUp, ImagePlus, Layers, LoaderCircle, MapPin, Phone, Plus, RotateCcw, Save, Shapes, Sparkles, Trash2, TriangleAlert, Type,
 } from 'lucide-react';
-import { shortName, cardImage, normalize, type Product } from '@/lib/catalog';
+import { type Product } from '@/lib/catalog';
 import { maskPhone } from '@/lib/validation';
 import {
-  formatBytes, lineFamilies, telHref, waNumber, addressQuery,
-  type SiteSettings, type ProductLine, type BrandEntry, type HoursRow, type Milestone, type TechnicalChapter, titleLines, plainTitle
+  formatBytes, resolveLines, telHref, waNumber, addressQuery,
+  type SiteSettings, type BrandEntry, type HoursRow, type Milestone, titleLines, plainTitle
 } from '@/lib/site-settings';
 import { WhatsAppIcon } from './whatsapp-icon';
-import { CatalogPagesCard, ChapterViewer, readCatalog, type ReadResult } from './admin-catalog-pages';
+import { CatalogPagesCard, readCatalog, type ReadResult } from './admin-catalog-pages';
 
 export type Uploaded = { url: string; preview?: string; name: string; size: number };
 export type SiteTools = {
@@ -29,6 +29,8 @@ export type SiteTools = {
   setDirty: (dirty: boolean) => void;
   siteHref: string;
   run: (fn: () => Promise<void>) => Promise<void>;
+  /** abre outra aba do admin (pergunta antes se houver alteração não publicada) */
+  go?: (tab: string) => void;
 };
 
 // ---------- peças reutilizáveis ----------
@@ -130,166 +132,15 @@ export function Intro({ icon, title, children }: { icon: ReactNode; title: strin
 }
 
 // =====================================================================
-// LINHAS DO MENU
-// =====================================================================
-export function LinesEditor(t: SiteTools) {
-  const [lines, setLines, dirty, reset] = useDraft(t.site.lines, t.setDirty);
-  const [selected, setSelected] = useState(t.site.lines[0]?.id || '');
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<'all' | 'in' | 'none'>('all');
-  const [open, setOpen] = useState<string[]>([]);
-  const current = lines.find((l) => l.id === selected) || lines[0];
-  const families = useMemo(() => {
-    const map = new Map<string, Product[]>();
-    for (const p of t.products) { const f = p.categories[0]?.name || 'Outros'; map.set(f, [...(map.get(f) || []), p]); }
-    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'));
-  }, [t.products]);
-  const inAny = (id: number) => lines.some((l) => l.productIds.includes(id));
-  const unassigned = t.products.filter((p) => !inAny(p.id));
-  const q = normalize(query.trim());
-  const visibleRows = (list: Product[]) => list.filter((p) =>
-    (!q || normalize(`${p.name} ${p.sku} ${p.brand} ${p.categories[0]?.name || ''}`).includes(q)) &&
-    (filter === 'all' || (filter === 'in' ? current?.productIds.includes(p.id) : !inAny(p.id))));
-  const patch = (id: string, change: Partial<ProductLine>) => setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...change } : l)));
-  const setMembers = (ids: number[], on: boolean) => current && patch(current.id, { productIds: on ? [...new Set([...current.productIds, ...ids])] : current.productIds.filter((x) => !ids.includes(x)) });
-  const toggleOpen = (f: string) => setOpen((o) => (o.includes(f) ? o.filter((x) => x !== f) : [...o, f]));
-  const fams = current ? lineFamilies(current, t.products) : [];
-  const count = (l: ProductLine) => l.productIds.filter((id) => t.products.some((p) => p.id === id)).length;
-  function addLine() {
-    const id = 'linha-' + Date.now().toString(36);
-    setLines((ls) => [...ls, { id, name: 'Nova linha', visible: true, productIds: [], emptyMessage: 'Linha disponível sob consulta. Fale com a nossa equipe para conhecer as opções e medidas.' }]);
-    setSelected(id);
-  }
-  function removeLine(l: ProductLine) {
-    if (!confirm(`Remover a linha “${l.name}” do menu? As peças continuam no catálogo.`)) return;
-    const rest = lines.filter((x) => x.id !== l.id);
-    setLines(rest);
-    setSelected(rest[0]?.id || '');
-  }
-  const save = () => t.run(() => t.save({ ...t.site, lines }, 'Linhas do menu publicadas. Abra o site para ver a faixa azul atualizada.'));
-
-  return (
-    <div className="adm-panel">
-      <Intro icon={<Layers size={26} />} title="Linhas do menu">
-        São as linhas da faixa azul do topo do site. Ao passar o mouse em uma linha, o visitante vê as famílias e as peças que você marcar aqui. Use as setas para mudar a ordem.
-      </Intro>
-      <div className="adm-preview-bar" aria-label="Pré-visualização da faixa do topo">
-        {lines.filter((l) => l.visible).map((l) => (
-          <button type="button" key={l.id} className={l.id === current?.id ? 'on' : ''} onClick={() => setSelected(l.id)}>{l.name} <ChevronDown size={13} /></button>
-        ))}
-        {!lines.some((l) => l.visible) && <span>Nenhuma linha visível: a faixa não aparece no site.</span>}
-      </div>
-      {unassigned.length > 0 && (
-        <div className="adm-alert">
-          <TriangleAlert size={19} />
-          <span><strong>{unassigned.length} {unassigned.length === 1 ? 'peça não aparece' : 'peças não aparecem'} em nenhuma linha.</strong> Elas continuam no catálogo e em “Mais famílias” no fim da página.</span>
-          <button type="button" onClick={() => { setFilter('none'); setQuery(''); }}>Mostrar quais são</button>
-        </div>
-      )}
-      <div className="adm-lines">
-        <aside className="adm-lines-list" aria-label="Linhas">
-          <ol>
-            {lines.map((l, i) => (
-              <li key={l.id} className={`${l.id === current?.id ? 'on' : ''}${l.visible ? '' : ' hidden-line'}`}>
-                <button type="button" className="adm-line-pick" onClick={() => setSelected(l.id)}>
-                  <span className="adm-line-num">{i + 1}</span>
-                  <span><strong>{l.name || 'Sem nome'}</strong><small>{count(l) ? `${count(l)} peças · ${lineFamilies(l, t.products).length} famílias` : 'Sem peças · mostra convite para consulta'}{l.visible ? '' : ' · oculta'}</small></span>
-                </button>
-                <Mover index={i} total={lines.length} label={l.name} onMove={(to) => setLines(moveItem(lines, i, to))} />
-              </li>
-            ))}
-          </ol>
-          <button type="button" className="adm-add" onClick={addLine}><Plus size={18} /> Adicionar linha</button>
-        </aside>
-        {current && (
-          <section className="adm-card adm-line-editor" aria-label={`Editar linha ${current.name}`}>
-            <div className="adm-line-head">
-              <label className="adm-grow">Nome da linha no menu<input value={current.name} maxLength={80} onChange={(e) => patch(current.id, { name: e.target.value })} /></label>
-              <Toggle checked={current.visible} onChange={(v) => patch(current.id, { visible: v })} label={current.visible ? 'Aparece no site' : 'Oculta no site'} hint="Desligue para esconder sem apagar" />
-            </div>
-            <p className="adm-line-summary">
-              <strong>{count(current)}</strong> {count(current) === 1 ? 'peça' : 'peças'} nesta linha{fams.length ? <> · famílias que aparecem ao passar o mouse: {fams.map((f) => f.name).join(', ')}</> : ''}.
-            </p>
-            {!count(current) && (
-              <label>Mensagem mostrada enquanto a linha não tiver peças
-                <textarea rows={2} maxLength={300} value={current.emptyMessage} onChange={(e) => patch(current.id, { emptyMessage: e.target.value })} />
-              </label>
-            )}
-            <h3 className="adm-subtitle">Peças desta linha</h3>
-            <p className="adm-help">Marque uma família inteira ou abra a família para marcar peça por peça. Uma peça pode estar em mais de uma linha.</p>
-            <div className="adm-filterbar">
-              <label className="adm-search-field"><Search size={18} /><input placeholder="Buscar peça, código ou família" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar peças" /></label>
-              <div className="adm-segment" role="group" aria-label="Mostrar">
-                {([['all', 'Todas'], ['in', 'Só desta linha'], ['none', `Sem linha (${unassigned.length})`]] as const).map(([v, label]) => (
-                  <button type="button" key={v} aria-pressed={filter === v} onClick={() => setFilter(v)}>{label}</button>
-                ))}
-              </div>
-            </div>
-            <div className="adm-families">
-              {[...families].sort((a, b) => Number(b[1].some((p) => current.productIds.includes(p.id))) - Number(a[1].some((p) => current.productIds.includes(p.id)))).map(([family, list]) => {
-                const rows = visibleRows(list);
-                if (!rows.length) return null;
-                const ids = list.map((p) => p.id);
-                const inLine = ids.filter((id) => current.productIds.includes(id)).length;
-                const expanded = open.includes(family) || !!q || filter === 'none';
-                return (
-                  <div className={`adm-family${inLine ? ' has' : ''}`} key={family}>
-                    <div className="adm-family-head">
-                      <input
-                        type="checkbox"
-                        aria-label={`Família ${family} inteira nesta linha`}
-                        checked={inLine === ids.length}
-                        ref={(el) => { if (el) el.indeterminate = inLine > 0 && inLine < ids.length; }}
-                        onChange={(e) => setMembers(ids, e.target.checked)}
-                      />
-                      <button type="button" className="adm-family-toggle" aria-expanded={expanded} onClick={() => toggleOpen(family)}>
-                        <span><strong>{family}</strong><small>{inLine ? `${inLine} de ${ids.length} nesta linha` : `${ids.length} ${ids.length === 1 ? 'peça' : 'peças'}`}</small></span>
-                        <ChevronRight size={18} className={expanded ? 'rot' : ''} />
-                      </button>
-                    </div>
-                    {expanded && (
-                      <ul>
-                        {rows.map((p) => {
-                          const others = lines.filter((l) => l.id !== current.id && l.productIds.includes(p.id));
-                          return (
-                            <li key={p.id}>
-                              <label className="adm-product-row">
-                                <input type="checkbox" checked={current.productIds.includes(p.id)} onChange={(e) => setMembers([p.id], e.target.checked)} />
-                                <img src={cardImage(p.image)} alt="" loading="lazy" onError={(e) => { e.currentTarget.src = p.image; }} />
-                                <span><strong>{shortName(p)}</strong><small>{[p.sku, p.supplier || p.brand].filter(Boolean).join(' · ')}{others.length ? ` · também em ${others.map((o) => o.name).join(', ')}` : ''}</small></span>
-                              </label>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="adm-danger-zone">
-              <button type="button" className="adm-danger" onClick={() => removeLine(current)}><Trash2 size={17} /> Remover esta linha do menu</button>
-            </div>
-          </section>
-        )}
-      </div>
-      <SaveBar dirty={dirty} busy={t.busy} onSave={save} onDiscard={reset} what="linhas do menu" />
-    </div>
-  );
-}
-
-// =====================================================================
 // CATÁLOGO PDF
 // =====================================================================
 export function CatalogEditor(t: SiteTools) {
   const [c, setC, dirty, reset] = useDraft(t.site.catalog, t.setDirty);
   const [sending, setSending] = useState('');
   const set = (change: Partial<SiteSettings['catalog']>) => setC((x) => ({ ...x, ...change }));
-  const setChapter = (i: number, change: Partial<TechnicalChapter>) => set({ chapters: c.chapters.map((ch, j) => (j === i ? { ...ch, ...change } : ch)) });
   const [matches, setMatches] = useState<ReadResult['matches'] | null>(null);
   const [moved, setMoved] = useState<ReadResult['moved']>([]);
   const [readError, setReadError] = useState('');
-  const [testing, setTesting] = useState(0);
   const sendPdf = (file: File) => t.run(async () => {
     const blob = asPdf(file); setSending(`Enviando ${file.name} (${formatBytes(file.size)})…`);
     setReadError('');
@@ -343,7 +194,7 @@ export function CatalogEditor(t: SiteTools) {
             </div>
             <a className="adm-link-button" href={pdfUrl} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Abrir</a>
           </div>
-          {changedPdf && <p className="adm-note"><TriangleAlert size={16} /> Arquivo novo escolhido. Ele só vai para o site depois de “Salvar e publicar”. Confira as páginas dos produtos e dos quadros logo abaixo.</p>}
+          {changedPdf && <p className="adm-note"><TriangleAlert size={16} /> Arquivo novo escolhido. Ele só vai para o site depois de “Salvar e publicar”. Confira as páginas dos produtos logo abaixo; a página de cada quadro “Consultar tabelas” é reposicionada sozinha e fica na aba Catálogo técnico.</p>}
           {readError && <p className="adm-note warn" role="alert"><TriangleAlert size={16} /> {readError}</p>}
           <DropZone accept="application/pdf,.pdf" onFile={sendPdf} disabled={t.busy} title="Trocar o PDF do catálogo" hint="Arraste o arquivo para cá ou escolha no computador. Até 40 MB." />
         </section>
@@ -364,28 +215,12 @@ export function CatalogEditor(t: SiteTools) {
           </label>
         </section>
       </div>
-      <section className="adm-card">
-        <h3 className="adm-card-title">Quadros “Consultar tabelas” do catálogo técnico</h3>
-        <p className="adm-help">Cada quadro abre o catálogo direto na página informada. Ao trocar o PDF, o painel reposiciona os quadros sozinho; confira com o botão “Testar”.</p>
-        <div className="adm-table">
-          <div className="adm-table-head"><span>Título do quadro</span><span>Descrição curta</span><span>Página</span><span /></div>
-          {c.chapters.map((ch, i) => (
-            <div className="adm-table-row" key={i}>
-              <input aria-label="Título do quadro" value={ch.name} maxLength={80} onChange={(e) => setChapter(i, { name: e.target.value })} />
-              <input aria-label="Descrição curta" value={ch.text} maxLength={200} onChange={(e) => setChapter(i, { text: e.target.value })} />
-              <input aria-label="Página do PDF" type="number" min={1} max={2000} value={ch.page} onChange={(e) => setChapter(i, { page: Number(e.target.value) || 1 })} />
-              <span className="adm-row-actions">
-                <button type="button" className="adm-link-button" onClick={() => setTesting(ch.page)} title="Abrir o catálogo nesta página">Testar</button>
-                <Mover index={i} total={c.chapters.length} label={ch.name} onMove={(to) => set({ chapters: moveItem(c.chapters, i, to) })} />
-                <button type="button" aria-label={`Remover ${ch.name}`} title="Remover" onClick={() => set({ chapters: c.chapters.filter((_, j) => j !== i) })}><Trash2 size={16} /></button>
-              </span>
-            </div>
-          ))}
-        </div>
-        {c.chapters.length < 12 && <button type="button" className="adm-add" onClick={() => set({ chapters: [...c.chapters, { name: 'Nova seção', text: '', page: 1 }] })}><Plus size={18} /> Adicionar quadro</button>}
+      <section className="adm-card adm-moved">
+        <span className="adm-moved-icon"><BookOpen size={22} /></span>
+        <span><strong>Os quadros “Consultar tabelas” têm uma aba própria</strong><small>Título, descrição, ordem e página de cada quadro, com a prévia da seção como no site.</small></span>
+        <button type="button" className="admin-primary" onClick={() => t.go?.('tecnico')}>Abrir Catálogo técnico <ChevronRight size={16} /></button>
       </section>
       <CatalogPagesCard t={t} c={c} set={set} matches={matches} setMatches={setMatches} moved={moved} />
-      {testing > 0 && <ChapterViewer url={pdfUrl} name={c.pdf.name} page={testing} onClose={() => setTesting(0)} />}
       <SaveBar dirty={dirty} busy={t.busy} onSave={save} onDiscard={() => { reset(); setMatches(null); setMoved([]); setReadError(''); }} what="catálogo" />
     </div>
   );
@@ -589,16 +424,20 @@ export function TextsEditor(t: SiteTools) {
 // PAINEL INICIAL
 // =====================================================================
 export function Dashboard({ site, products, go, demo }: { site: SiteSettings; products: Product[]; go: (tab: string) => void; demo: boolean }) {
-  const inLines = new Set(site.lines.flatMap((l) => l.productIds));
+  const lines = resolveLines(site.lines, products);
+  const inLines = new Set(lines.flatMap((l) => l.productIds));
   const loose = products.filter((p) => !inLines.has(p.id)).length;
-  const emptyLines = site.lines.filter((l) => l.visible && !l.productIds.some((id) => products.some((p) => p.id === id))).length;
+  const emptyLines = lines.filter((l) => l.visible && !l.productIds.some((id) => products.some((p) => p.id === id))).length;
   const withPdf = site.brands.filter((b) => b.pdf).length;
+  const boxesOn = site.catalog.chapters.filter((c) => c.visible !== false).length;
+  const boxesOff = site.catalog.chapters.length - boxesOn;
   const cards: { tab: string; icon: ReactNode; title: string; text: string; info: string; warn?: string }[] = [
     { tab: 'produtos', icon: <Layers size={24} />, title: 'Produtos', text: 'Incluir, editar, fotos, medidas e destaques da página inicial.', info: `${products.length} produtos no catálogo` },
     { tab: 'familias', icon: <Shapes size={24} />, title: 'Famílias', text: 'Classificar vários produtos de uma vez, na tela ou pela planilha Excel.', info: `${new Set(products.map((p) => p.categories[0]?.name).filter(Boolean)).size} famílias` },
     { tab: 'abertura', icon: <Sparkles size={24} />, title: 'Peças da abertura', text: 'As três peças que giram no topo da página inicial.', info: site.hero.pieces.map((p) => p.verb).join(' · '), warn: site.hero.pieces.some((p) => p.productId && !products.some((x) => x.id === p.productId)) ? 'Uma peça aponta para produto que saiu do catálogo' : undefined },
     { tab: 'linhas', icon: <Layers size={24} />, title: 'Linhas do menu', text: 'A faixa azul do topo e as peças de cada linha.', info: `${site.lines.filter((l) => l.visible).length} linhas no menu`, warn: loose ? `${loose} peças sem linha` : emptyLines ? `${emptyLines} linhas ainda sem peças` : undefined },
-    { tab: 'catalogo', icon: <FileText size={24} />, title: 'Catálogo PDF', text: 'Trocar o arquivo, a capa e as páginas dos quadros.', info: `${site.catalog.pdf.name || 'catálogo'}${site.catalog.pdf.size ? ' · ' + formatBytes(site.catalog.pdf.size) : ''}` },
+    { tab: 'catalogo', icon: <FileText size={24} />, title: 'Catálogo PDF', text: 'Trocar o arquivo do catálogo e a capa mostrada no site.', info: `${site.catalog.pdf.name || 'catálogo'}${site.catalog.pdf.size ? ' · ' + formatBytes(site.catalog.pdf.size) : ''}` },
+    { tab: 'tecnico', icon: <BookOpen size={24} />, title: 'Catálogo técnico', text: 'Os quadros “Consultar tabelas” da página inicial e os textos da seção.', info: `${boxesOn} ${boxesOn === 1 ? 'quadro' : 'quadros'} no site${boxesOff ? ` · ${boxesOff} ${boxesOff === 1 ? 'escondido' : 'escondidos'}` : ''}` },
     { tab: 'marcas', icon: <FileText size={24} />, title: 'Marcas e catálogos', text: 'Logos do carrossel e o PDF de cada marca.', info: `${site.brands.length} marcas · ${withPdf} com catálogo PDF`, warn: site.brands.length - withPdf ? `${site.brands.length - withPdf} sem PDF` : undefined },
     { tab: 'contato', icon: <Phone size={24} />, title: 'Contato e horários', text: 'Telefone, e-mails, WhatsApp, endereço e horário.', info: site.contact.hours.map((h) => `${h.days}: ${h.hours}`).join(' · ') },
     { tab: 'textos', icon: <Type size={24} />, title: 'Textos do site', text: 'Frase do início, faixa do topo e linha do tempo.', info: plainTitle(site.texts.heroTitle) },
