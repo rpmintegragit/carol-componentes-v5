@@ -1,0 +1,43 @@
+/* Tabela de medidas do produto no /admin (4.8.0): grade no estilo planilha, com cabeçalho e coluna da referência fixos. */
+.adm-measures h2{display:flex;align-items:center;gap:9px}
+.adm-measures-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;margin-bottom:16px}
+.adm-measures-drawing{display:grid;gap:10px;align-content:start}
+.adm-measures-drawing figure{margin:0;position:relative;border:1px solid #cedae5;border-radius:8px;background:#fff;padding:10px}
+.adm-measures-drawing figure img{width:100%;max-height:340px;object-fit:contain}
+.adm-measures-remove{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:#fff;border:1px solid #cedae5;font-size:13px;color:#8a1c1c}
+.adm-measures-empty{margin:0;padding:14px;border:1px dashed #b9c8d6;border-radius:8px;color:#526679;font-size:14px;background:#f7f9fb}
+.adm-measures-photos{display:flex;flex-wrap:wrap;gap:8px}
+.adm-measures-photos button{width:74px;height:74px;padding:4px;border:2px solid #cedae5;border-radius:8px;background:#fff}
+.adm-measures-photos button img{width:100%;height:100%;object-fit:contain}
+.adm-measures-photos button[aria-pressed=true]{border-color:#f39a16;box-shadow:0 0 0 3px rgba(243,154,22,.25)}
+.adm-measures-upload{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid #9fb3c6;border-radius:8px;background:#fff;cursor:pointer;font-size:14px;font-weight:600;color:#052b4d;width:max-content;max-width:100%}
+.adm-measures-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.adm-measures-upload:focus-within{outline:3px solid #f39a16;outline-offset:2px}
+.adm-measures-meta{display:grid;gap:10px;align-content:start}
+.adm-measures-meta label{display:grid;gap:4px;font-size:14px;font-weight:600;color:#052b4d}
+.adm-measures-count{margin:0;font-size:14px;color:#526679}
+.adm-measures-wrap{max-height:min(70vh,620px);overflow:auto;border:1px solid #cedae5;border-radius:8px;background:#fff}
+.adm-measures-grid{border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums}
+.adm-measures-grid thead th{position:sticky;top:0;z-index:2;background:#052b4d;color:#fff;padding:6px;vertical-align:top;border-right:1px solid rgba(255,255,255,.12)}
+.adm-measures-grid th.adm-measures-ref,.adm-measures-grid td.adm-measures-ref{position:sticky;left:0;z-index:1}
+.adm-measures-grid thead th.adm-measures-ref{z-index:3;text-align:left;padding-inline:10px;vertical-align:middle}
+.adm-measures-grid tbody th.adm-measures-ref{background:#f1f5f9;border-right:1px solid #cedae5}
+.adm-measures-grid tbody td,.adm-measures-grid tbody th{border-bottom:1px solid #e3eaf1;padding:0}
+.adm-measures-grid tbody tr:nth-child(even) td{background:#f8fafc}
+.adm-measures-grid input{width:100%;min-width:74px;border:0;background:transparent;padding:8px 9px;text-align:center;font:inherit;color:#182f43}
+.adm-measures-grid tbody th input{min-width:170px;text-align:left;font-weight:600;color:#052b4d}
+.adm-measures-grid tbody input:focus{outline:2px solid #f39a16;outline-offset:-2px;background:#fffaf1}
+.adm-measures-grid .adm-col-name{min-width:64px;background:#fff;color:#052b4d;border-radius:5px;font-weight:700;padding:6px}
+.adm-measures-grid .adm-col-group{margin-top:5px;min-width:64px;background:rgba(255,255,255,.12);color:#fff;border-radius:5px;padding:4px 6px;font-size:12px}
+.adm-measures-grid .adm-col-group::placeholder{color:rgba(255,255,255,.6)}
+.adm-col-actions{display:flex;justify-content:center;gap:2px;margin-top:5px}
+.adm-col-actions button{display:inline-grid;place-items:center;width:26px;height:24px;border-radius:5px;background:rgba(255,255,255,.12);color:#fff}
+.adm-col-actions button:hover:not(:disabled){background:#f39a16;color:#031f38}
+.adm-measures-add{vertical-align:middle!important;text-align:center}
+.adm-measures-grid thead .adm-measures-add button{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;border-radius:6px;background:#f39a16;color:#031f38;font-weight:700;white-space:nowrap}
+.adm-measures-grid tbody .adm-measures-add button{padding:8px 10px;color:#8a1c1c}
+.adm-measures-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+.adm-measures-actions>button{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:1px solid #9fb3c6;border-radius:8px;background:#fff;font-weight:600;color:#052b4d}
+.adm-measures-hint{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#526679;flex:1 1 260px}
+.adm-measures-actions>.adm-measures-drop{color:#8a1c1c;border-color:#e2b4b4}
+@media (max-width:860px){.adm-measures-top{grid-template-columns:1fr}.adm-measures-grid tbody th input{min-width:130px}}

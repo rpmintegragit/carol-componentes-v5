@@ -1,9 +1,8 @@
-import source from '../data/catalog.json';
 import {applyAdminBootstrap} from '../lib/admin-bootstrap';
 import {lookupCompany,contactText,contactHtml,type Contact} from '../lib/company';
 import {validCnpj,normalizedPhone} from '../lib/validation';
-import type {Product} from '../lib/catalog';
-import {defaultSettings,sanitizeSettings} from '../lib/site-settings';
+import type {MeasureTable,Product} from '../lib/catalog';
+import {defaultSettings,sanitizeSettings,safeAsset} from '../lib/site-settings';
 import {cleanList} from '../lib/brand';
 import {podeGravar,registrar,servir,usoR2} from './r2-quota';
 import {patchCatalog} from './catalog-patch';
@@ -24,22 +23,37 @@ async function confereSenha(password:string,stored:string){const h=lerHash(store
 async function novoHash(password:string){const salt=crypto.randomUUID();return 'p'+PBKDF2_ATUAL+'$'+salt+':'+await passwordHash(password,salt,PBKDF2_ATUAL)}
 async function passwordHash(password:string,salt:string,iterations=PBKDF2_LEGADO){const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations},key,256);return [...new Uint8Array(bits)].map(n=>n.toString(16).padStart(2,'0')).join('')}
 function equal(a:string,b:string){let d=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0}
+// Endereço de imagem aceito: caminho canônico (sem o prefixo do GitHub Pages), arquivo guardado no R2
+// (/api/media/...), imagem embutida ou https. Fora disso, a foto pendente.
+function imageUrl(s:unknown){const v=String(s??'').slice(0,1_400_000).replace(/^\/carol-componentes(?:-v\d+)?\/(images|downloads|videos)\//,'/$1/');if(/^\/images\/[a-zA-Z0-9_.\/-]+$/.test(v)||/^\/api\/media\/(?:files\/)?[a-f0-9-]{36}$/.test(v)||/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(v)||/^https:\/\//.test(v))return v;return '/images/photo-pending.svg'}
+// Tabela de medidas (4.8.0): colunas com nome único (no máximo 40), unidade, desenho técnico, fonte e observação.
+// Os valores ficam nos atributos de cada medida, já conferidos acima (até 100 por medida).
+function cleanMeasures(raw:unknown):MeasureTable|undefined{
+ if(!raw||typeof raw!=='object')return undefined;const m=raw as MeasureTable;const one=(v:unknown,max:number)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,max);const names=new Set<string>();
+ const columns=(Array.isArray(m.columns)?m.columns:[]).slice(0,40).map(c=>({name:one(c?.name,60),group:one(c?.group,80)})).filter(c=>{if(!c.name||names.has(c.name))return false;names.add(c.name);return true}).map(c=>c.group?{name:c.name,group:c.group}:{name:c.name});
+ const drawing=m.drawing?imageUrl(m.drawing):'';const unit=one(m.unit,30),source=one(m.source,300),note=String(m.note??'').trim().slice(0,1000);
+ const out:MeasureTable={columns};if(unit)out.unit=unit;if(drawing&&!drawing.endsWith('photo-pending.svg'))out.drawing=drawing;if(source)out.source=source;if(note)out.note=note;
+ return columns.length||out.drawing?out:undefined;
+}
 export function validateCatalog(input:unknown):Product[]{
  if(!Array.isArray(input)||input.length>5000)throw Error('O catálogo deve conter no máximo 5.000 produtos.');const ids=new Set(),slugs=new Set();let variantCount=0;
  // Marca única: o nome antigo nunca é gravado no catálogo (lib/brand.ts).
  const result=cleanList(input as Product[]).map((raw)=>{const p=raw as Product;if(!Number.isSafeInteger(p.id)||p.id<1||ids.has(p.id))throw Error('Há IDs de produto inválidos ou repetidos.');ids.add(p.id);if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug)||slugs.has(p.slug))throw Error('Use endereços (slugs) únicos, em letras minúsculas, números e hífens.');slugs.add(p.slug);
  const text=(v:unknown,max=250)=>String(v??'').slice(0,max);const price=Number(p.price||0);if(!Number.isFinite(price)||price<0||price>99999999)throw Error('Preço inválido.');if(!p.name?.trim()||!p.categories?.length)throw Error('Cada produto precisa de nome e categoria.');
  const attrs=(a:unknown)=>{if(!Array.isArray(a)||a.length>100)throw Error('Atributos inválidos.');return a.map(x=>({name:text(x.name),value:text(x.value,2000)}))};
- const image=(s:unknown)=>{const v=text(s,1_400_000).replace(/^\/carol-componentes(?:-v\d+)?\/(images|downloads|videos)\//,'/$1/');/* caminho canônico (sem o prefixo do GitHub Pages) ou arquivo guardado no R2 (/api/media/...) */if(/^\/images\/[a-zA-Z0-9_.\/-]+$/.test(v)||/^\/api\/media\/(?:files\/)?[a-f0-9-]{36}$/.test(v)||/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(v)||/^https:\/\//.test(v))return v;return '/images/photo-pending.svg'};
  const vids=new Set();if(!Array.isArray(p.variations)||p.variations.length>1000)throw Error('Medidas inválidas.');variantCount+=p.variations.length;if(variantCount>20000)throw Error('Limite de 20.000 medidas.');
  // The original sanitized descriptions may contain tables/images. Administrator input is escaped by the UI; strip active markup on the server too.
  const description=text(p.description,100000);if(/<\s*(script|iframe|object|embed|svg|style|form)|\bon\w+\s*=|javascript:|data:text/i.test(description))throw Error('Descrição contém HTML não permitido. Use texto ou tabelas simples.');
- return {id:p.id,slug:p.slug,name:text(p.name),sku:text(p.sku),brand:text(p.brand),type:text(p.type),section:text(p.section),price,homepage:!!p.homepage,summary:text(p.summary,5000),description,weight:text(p.weight),dimensions:text(p.dimensions),categories:p.categories.map(c=>({id:Number(c.id)||1,name:text(c.name),slug:text(c.slug)})),attributes:attrs(p.attributes),image:image(p.image),images:(p.images||[]).slice(0,60).map(image)/* limites acima dos dados reais (até 45 fotos e textos de até 534 caracteres): a limpeza não pode cortar o que já existe */,variations:p.variations.map(v=>{if(!Number.isSafeInteger(v.id)||v.id<1||vids.has(v.id)||!v.label?.trim())throw Error('Cada medida precisa de ID único e nome.');vids.add(v.id);return {id:v.id,sku:text(v.sku,600),label:text(v.label,600),weight:text(v.weight),dimensions:text(v.dimensions),attributes:attrs(v.attributes),image:v.image?image(v.image):null}})};
+ return {id:p.id,slug:p.slug,name:text(p.name),sku:text(p.sku),brand:text(p.brand),type:text(p.type),section:text(p.section),price,homepage:!!p.homepage,summary:text(p.summary,5000),description,weight:text(p.weight),dimensions:text(p.dimensions),categories:p.categories.map(c=>({id:Number(c.id)||1,name:text(c.name),slug:text(c.slug)})),attributes:attrs(p.attributes),image:imageUrl(p.image),images:(p.images||[]).slice(0,60).map(imageUrl)/* limites acima dos dados reais (até 45 fotos e textos de até 534 caracteres): a limpeza não pode cortar o que já existe */,variations:p.variations.map(v=>{if(!Number.isSafeInteger(v.id)||v.id<1||vids.has(v.id)||!v.label?.trim())throw Error('Cada medida precisa de ID único e nome.');vids.add(v.id);return {id:v.id,sku:text(v.sku,600),label:text(v.label,600),weight:text(v.weight),dimensions:text(v.dimensions),attributes:attrs(v.attributes),image:v.image?imageUrl(v.image):null}})};
  });
  const safeUrl=(value:unknown)=>{const url=String(value??'').slice(0,2000);if(/^https:\/\/[^\s"'<>]+$/i.test(url)||/^\/(?:images|downloads|videos)\/[a-zA-Z0-9_.\/-]+(?:#page=\d+)?$/.test(url))return url;throw Error('URL de material técnico inválida.')};
- return result.map((p,i)=>{const raw=input[i] as Product;const documents=(raw.documents||[]).slice(0,30).map(d=>({title:String(d.title||'').slice(0,200),url:safeUrl(d.url),sourceUrl:d.sourceUrl?safeUrl(d.sourceUrl):undefined,kind:['pdf','zip','restricted','other'].includes(d.kind)?d.kind:'other' as const,note:String(d.note||'').slice(0,500)}));const videos=(raw.videos||[]).slice(0,10).map(v=>({title:String(v.title||'').slice(0,200),url:safeUrl(v.url),sourceUrl:v.sourceUrl?safeUrl(v.sourceUrl):undefined,hosted:!!v.hosted,reason:String(v.reason||'').slice(0,300)}));const technicalSections=(raw.technicalSections||[]).slice(0,20).map(s=>({title:String(s.title||'').slice(0,200),columns:(s.columns||[]).slice(0,30).map(x=>String(x).slice(0,200)),rows:(s.rows||[]).slice(0,1000).map(row=>row.slice(0,30).map(x=>String(x).slice(0,600))),items:(s.items||[]).slice(0,100).map(x=>({name:String(x.name||'').slice(0,200),value:String(x.value||'').slice(0,2000)})),images:(s.images||[]).slice(0,20).map(x=>safeUrl(x)),note:String(s.note||'').slice(0,1000)}));return {...p,supplier:String(raw.supplier||raw.brand||'').slice(0,100),sourceUrl:raw.sourceUrl?safeUrl(raw.sourceUrl):undefined,documents,videos,technicalSections}});
+ return result.map((p,i)=>{const raw=input[i] as Product;const documents=(raw.documents||[]).slice(0,30).map(d=>({title:String(d.title||'').slice(0,200),url:safeUrl(d.url),sourceUrl:d.sourceUrl?safeUrl(d.sourceUrl):undefined,kind:['pdf','zip','restricted','other'].includes(d.kind)?d.kind:'other' as const,note:String(d.note||'').slice(0,500)}));const videos=(raw.videos||[]).slice(0,10).map(v=>({title:String(v.title||'').slice(0,200),url:safeUrl(v.url),sourceUrl:v.sourceUrl?safeUrl(v.sourceUrl):undefined,hosted:!!v.hosted,reason:String(v.reason||'').slice(0,300)}));const technicalSections=(raw.technicalSections||[]).slice(0,20).map(s=>({title:String(s.title||'').slice(0,200),columns:(s.columns||[]).slice(0,30).map(x=>String(x).slice(0,200)),rows:(s.rows||[]).slice(0,1000).map(row=>row.slice(0,30).map(x=>String(x).slice(0,600))),items:(s.items||[]).slice(0,100).map(x=>({name:String(x.name||'').slice(0,200),value:String(x.value||'').slice(0,2000)})),images:(s.images||[]).slice(0,20).map(x=>safeUrl(x)),note:String(s.note||'').slice(0,1000)}));const measures=cleanMeasures(raw.measures);return {...p,supplier:String(raw.supplier||raw.brand||'').slice(0,100),sourceUrl:raw.sourceUrl?safeUrl(raw.sourceUrl):undefined,documents,videos,technicalSections,...(measures?{measures}:{})}});
 }
-export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promise<unknown>):void}):Promise<Response|null>{
+// Catálogo inicial (data/catalog.json, 1,5 MB) só para instalar um banco vazio. Desde a 4.7.3 o Worker do domínio
+// não leva essa cópia: ela fazia cada instância nova da Cloudflare gastar uns 80 ms de CPU só para partir, e o plano
+// gratuito (10 ms por chamada) derrubava chamadas do admin com 503. Quem ainda instala banco novo passa a cópia aqui.
+export type CatalogSeed=()=>Promise<{products:Product[]}>;
+export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promise<unknown>):void},opts:{seed?:CatalogSeed}={}):Promise<Response|null>{
  const url=new URL(request.url),path=url.pathname;if(!['/api/catalog','/api/company','/api/contact','/api/site'].includes(path)&&!path.startsWith('/api/manage/')&&!path.startsWith('/api/media/'))return null;
  const origin=request.headers.get('Origin');const allowed=!origin||origins.has(origin)||origin===url.origin;const headers:Record<string,string>={'Cache-Control':'no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'};
  if(origin&&allowed)headers['Access-Control-Allow-Origin']=origin;headers['Access-Control-Allow-Headers']='Content-Type, Authorization, X-File-Name';headers['Access-Control-Allow-Methods']='GET, POST, PUT, PATCH, OPTIONS';
@@ -51,15 +65,14 @@ export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promi
  const db=env.DB;if(!db)return reply({error:'Servidor de catálogo ainda não configurado.'},503);
  // Plano gratuito: 10 ms de CPU por chamada (v4.7.1). Antes, toda chamada convertia o catálogo embutido
  // (1,5 MB), tentava gravá-lo e lia e convertia duas vezes o catálogo publicado (1,6 MB): uns 35 ms, e a
- // Cloudflare passou a derrubar chamadas com 503. Agora uma consulta leve diz a revisão e quantos
- // produtos há (a contagem roda no D1); o catálogo inteiro só é lido nas rotas que usam os produtos, e
- // as migrações de instalação (revisão 0 a 2, catálogo quase vazio) só rodam quando se aplicam.
- let head=await db.prepare("SELECT revision,json_array_length(payload,'$.products') AS total FROM cc_state WHERE id=?").bind(catalogStateId).first<{revision:number;total:number}>();
- let seedText='';const seedOf=()=>seedText||(seedText=JSON.stringify({products:source.products}));
- if(!head)await db.prepare('INSERT OR IGNORE INTO cc_state(id,payload) VALUES (?,?)').bind(catalogStateId,seedOf()).run();
+ // Cloudflare passou a derrubar chamadas com 503. Agora uma consulta leve diz só a revisão; o catálogo inteiro
+ // só é lido nas rotas que usam os produtos, e as migrações de instalação (revisão 0 a 2, catálogo quase vazio)
+ // só existem onde há catálogo inicial para instalar (opts.seed, fora do domínio desde a 4.7.3).
+ let head=await db.prepare('SELECT revision FROM cc_state WHERE id=?').bind(catalogStateId).first<{revision:number}>();
  if(env.ADMIN_INITIAL_HASH)await db.prepare('INSERT OR IGNORE INTO cc_state(id,payload) VALUES (?,?)').bind('admin',JSON.stringify({username:'carol',hash:env.ADMIN_INITIAL_HASH,mustChange:true})).run();
- const precisaMigrar=!head||head.revision<=2||((head.total??0)<10&&source.products.length>=200);
- if(precisaMigrar){const seed=seedOf();
+ const poucos=async()=>((await db.prepare("SELECT json_array_length(payload,'$.products') AS total FROM cc_state WHERE id=?").bind(catalogStateId).first<{total:number}>())?.total??0)<10;
+ if(opts.seed&&(!head||head.revision<=2||await poucos())){const source=await opts.seed();const seed=JSON.stringify({products:source.products});
+ if(!head)await db.prepare('INSERT OR IGNORE INTO cc_state(id,payload) VALUES (?,?)').bind(catalogStateId,seed).run();
  let row=await db.prepare('SELECT payload,revision FROM cc_state WHERE id=?').bind(catalogStateId).first<{payload:string;revision:number}>();
  // The V2 was deliberately initialized empty. Promote the first curated pilot seed
  // only if no administrator has edited that pristine revision; never overwrite a live catalog.
@@ -94,15 +107,24 @@ export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promi
   ]);
   if(updated[1].meta.changes===1)row=await db.prepare('SELECT payload,revision FROM cc_state WHERE id=?').bind(catalogStateId).first<{payload:string;revision:number}>();
  }
- head=await db.prepare("SELECT revision,json_array_length(payload,'$.products') AS total FROM cc_state WHERE id=?").bind(catalogStateId).first<{revision:number;total:number}>();
+ head=await db.prepare('SELECT revision FROM cc_state WHERE id=?').bind(catalogStateId).first<{revision:number}>();
  }
  // Catálogo inteiro só quando a rota precisa dele. Leitura pública e do admin: o texto guardado vai
  // direto na resposta, sem converter (o conteúdo é o mesmo de antes, com a revisão junto).
- const catalogRow=async()=>(await db.prepare('SELECT payload,revision FROM cc_state WHERE id=?').bind(catalogStateId).first<{payload:string;revision:number}>())!;
+ const catalogRow=async()=>await db.prepare('SELECT payload,revision FROM cc_state WHERE id=?').bind(catalogStateId).first<{payload:string;revision:number}>();
  // Rotas que só precisam de alguns campos de cada produto (nome da peça na cotação; id, endereço e
  // famílias para os valores padrão das configurações): o D1 monta a lista curta, sem o catálogo inteiro.
  const productFields=async<T>(fields:string[])=>{const obj=fields.map(f=>f==='categories'?"'categories',json(COALESCE(json_extract(value,'$.categories'),'[]'))":`'${f}',json_extract(value,'$.${f}')`).join(',');const r=await db.prepare(`SELECT json_group_array(json_object(${obj})) AS lista FROM cc_state, json_each(cc_state.payload,'$.products') WHERE cc_state.id=?`).bind(catalogStateId).first<{lista:string}>();return JSON.parse(r?.lista||'[]') as T[]};
- const replyCatalog=async()=>{const r=await catalogRow();if(!/^\{\s*"/.test(r.payload))return reply({...JSON.parse(r.payload),revision:r.revision});return new Response('{"revision":'+Number(r.revision)+','+r.payload.replace(/^\{\s*/,''),{status:200,headers:{...headers,'Content-Type':'application/json'}})};
+ // Leitura pública e do admin (4.7.3): a resposta de cada revisão fica no cache da Cloudflare, então só a
+ // primeira leitura de cada revisão busca 1,6 MB no banco; as demais saem do cache quase sem CPU. Salvar muda a
+ // revisão e, com ela, o endereço no cache: ninguém recebe catálogo velho.
+ const cacheDoSite=(globalThis as unknown as {caches?:{default?:Cache}}).caches?.default;
+ const replyCatalog=async()=>{const rev=head?.revision;const chave=cacheDoSite&&rev!=null?new Request(url.origin+'/api/catalog/__revisao/'+rev):null;const responder=(body:BodyInit|null)=>new Response(body,{status:200,headers:{...headers,'Content-Type':'application/json'}});
+  if(chave){const achou=await cacheDoSite!.match(chave);if(achou)return responder(achou.body)}
+  const r=await catalogRow();if(!r)return reply({error:'Catálogo ainda não instalado neste servidor.'},503);
+  const body=/^\{\s*"/.test(r.payload)?'{"revision":'+Number(r.revision)+','+r.payload.replace(/^\{\s*/,''):JSON.stringify({...JSON.parse(r.payload),revision:r.revision});
+  if(chave&&r.revision===rev){const guardar=cacheDoSite!.put(chave,new Response(body,{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=31536000, immutable'}}));if(ctx)ctx.waitUntil(guardar.catch(()=>{}));else await guardar.catch(()=>{})}
+  return responder(body)};
  if(path==='/api/catalog')return replyCatalog();
  const siteRow=async()=>db.prepare('SELECT payload,revision FROM cc_state WHERE id=?').bind(siteStateId).first<{payload:string;revision:number}>();
  if(path==='/api/site'){const site=await siteRow();return site?reply({settings:JSON.parse(site.payload),revision:site.revision}):reply({error:'Sem configurações salvas.'},404)}
@@ -137,7 +159,12 @@ export async function catalogApi(request:Request,env:Env,ctx?:{waitUntil(p:Promi
  const site=await siteRow();
  if(request.method==='GET')return reply(site?{settings:JSON.parse(site.payload),revision:site.revision,files:{}}:{settings:null,revision:0,files:{}});
  if(request.method!=='PUT')return reply({error:'Método inválido.'},405);
- const p=await request.json() as {settings:unknown;revision:number};const clean=sanitizeSettings(p.settings,defaultSettings(await productFields<{id:number;slug?:string;categories:{name:string}[]}>(['id','slug','categories'])));const current=site?.revision||0;if((p.revision||0)!==current)return reply({error:'As configurações foram alteradas em outra sessão. Recarregue antes de salvar.'},409);
+ const p=await request.json() as {settings:unknown;revision:number};
+ // Configurações completas (o admin sempre manda tudo) não precisam dos produtos: os valores padrão que dependem
+ // deles (linhas do menu e peças da abertura sem imagem) só entram quando falta alguma coisa (4.7.3, plano gratuito).
+ const recebido=p.settings as {lines?:unknown;hero?:{pieces?:unknown}}|null;const pecas=Array.isArray(recebido?.hero?.pieces)?recebido!.hero!.pieces as {image?:unknown}[]:null;
+ const completo=!!recebido&&Array.isArray(recebido.lines)&&!!pecas&&pecas.length>=3&&pecas.slice(0,3).every(x=>!!safeAsset(x?.image));
+ const clean=sanitizeSettings(p.settings,defaultSettings(completo?[]:await productFields<{id:number;slug?:string;categories:{name:string}[]}>(['id','slug','categories'])));const current=site?.revision||0;if((p.revision||0)!==current)return reply({error:'As configurações foram alteradas em outra sessão. Recarregue antes de salvar.'},409);
  const payload=JSON.stringify(clean);
  if(site){const result=await db.batch([db.prepare('INSERT INTO cc_backups VALUES (?,?,?)').bind(crypto.randomUUID(),JSON.stringify({site:JSON.parse(site.payload),revision:site.revision}),Date.now()),db.prepare('UPDATE cc_state SET payload=?,revision=revision+1 WHERE id=? AND revision=?').bind(payload,siteStateId,current)]);if(result[1].meta.changes!==1)return reply({error:'Configurações alteradas em outra sessão. Recarregue.'},409)}
  else{const result=await db.prepare('INSERT OR IGNORE INTO cc_state(id,payload,revision) VALUES (?,?,1)').bind(siteStateId,payload).run();if(result.meta.changes!==1)return reply({error:'Configurações alteradas em outra sessão. Recarregue.'},409)}

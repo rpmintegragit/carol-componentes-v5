@@ -1,3 +1,8 @@
+# V5 · tabela de medidas com desenho técnico e 503 ao publicar (vindo da V4 4.8.0) · 02/01/2027 · v5.4.0
+
+- Mesma mudança da V4 4.8.0: a aba "Medidas disponíveis" mostra o desenho técnico grande e nítido (com zoom em tamanho real) e a tabela de cotas por referência; o admin ganha a grade "Tabela de medidas" (colar do Excel, renomear e mover colunas, desenho no tamanho original). Os 49 produtos Merkbak vêm preenchidos com o catálogo Merkbak 2026 (296 de 308 referências; as 12 sem linha no fabricante ficam em branco) e 49 desenhos em 300 dpi.
+- Correção do 503 ao publicar as peças da abertura: sem a cópia do catálogo inicial no Worker do domínio (partida de 80 para 2 ms), configurações gravadas sem ler os produtos e catálogo no cache por revisão. Importar pelo Excel mantém os dados técnicos e a tabela de medidas.
+
 # V5 · salvar produto sem mandar o catálogo inteiro (vindo da V4 4.7.2) · 01/01/2027 · v5.3.2
 
 - Mesma mudança do domínio: o admin manda só os produtos que mudaram (`lib/catalog-diff.ts`, até 40) e o D1 troca cada um no lugar (`build/catalog-patch.ts`, rota PATCH), com as mesmas regras, revisão conferida e cópia de segurança. Ordem nova e cargas grandes seguem inteiras. No GitHub Pages (modo demonstração) o admin continua gravando como antes, no navegador.

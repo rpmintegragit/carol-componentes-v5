@@ -1,0 +1,46 @@
+/* Aba "Medidas disponíveis" com a tabela de medidas do fabricante (4.8.0): desenho técnico grande e nítido,
+   com zoom, e a tabela de cotas por referência (cabeçalho e coluna da referência fixos ao rolar). */
+.measures{display:grid;gap:18px}
+.measure-drawing{margin:0;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.measure-drawing>button{display:block;position:relative;width:100%;padding:16px 18px;background:#fff;cursor:zoom-in}
+.measure-drawing img{width:100%;height:auto;max-height:620px;margin-inline:auto;object-fit:contain}
+.measure-zoom{position:absolute;right:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:var(--navy);color:#fff;font-size:14px;font-weight:600;box-shadow:0 6px 18px rgba(3,31,56,.22)}
+.measure-drawing>button:hover .measure-zoom,.measure-drawing>button:focus-visible .measure-zoom{background:var(--blue)}
+.measure-drawing figcaption{padding:10px 18px;border-top:1px solid var(--line);background:#f6f9fb;color:var(--muted);font-size:14px}
+.measure-wrap{position:relative;max-height:min(72vh,660px);overflow:auto;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
+.measure-wrap:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.variant-table-wrap .measure-table{min-width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+.measure-table thead{position:sticky;top:0;z-index:3}
+.measure-table thead th,.measure-table thead td{background:var(--navy);color:#fff;border-bottom:0;white-space:nowrap;text-align:center;font-weight:600}
+.measure-table thead tr:last-child th{box-shadow:inset 0 -3px 0 var(--orange,#f39a16)}
+.measure-table .measure-groups th{background:var(--deep);font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding-block:8px}
+.measure-table .measure-groups th:not(.measure-group-empty){border-inline:1px solid rgba(255,255,255,.14)}
+.measure-table .measure-groups td{background:var(--deep)}
+.measure-table td,.measure-table th{padding:10px 14px;white-space:nowrap}
+.measure-table tbody td{text-align:center}
+.measure-table tbody tr{background:#fff;cursor:pointer}
+.measure-table tbody tr:nth-child(odd){background:#eef2f6}
+.measure-table tbody tr:hover{background:#e2eaf2}
+.measure-table tbody tr.chosen-row{background:#fff3df!important;box-shadow:inset 4px 0 0 var(--orange,#f39a16)}
+.measure-table .measure-ref{position:sticky;left:0;z-index:1;background:inherit;text-align:left}
+.measure-table thead .measure-ref{z-index:4;background:var(--navy)}
+.measure-table tbody .measure-ref{color:var(--navy);font-weight:600;border-right:1px solid var(--line)}
+.measure-table .measure-pick{text-align:right}
+.measure-pick-dot{display:none;color:var(--muted)}
+.measure-note{color:var(--muted)}
+.measure-dialog{max-width:min(1500px,96vw)!important;width:96vw}
+.measure-zoom-box{max-height:84vh;overflow:auto;background:#fff;border-radius:6px;-webkit-overflow-scrolling:touch}
+.measure-dialog .measure-zoom-box img{display:block;width:100%;height:auto;max-height:84vh;object-fit:contain;cursor:zoom-in;margin-inline:auto}
+.measure-dialog .measure-zoom-box.real img{width:auto;height:auto;max-width:none;max-height:none;cursor:zoom-out}
+.measure-zoom-hint{margin:8px 0 0;font-size:13px;color:var(--muted);text-align:center}
+@media (max-width:720px){
+ .measure-drawing>button{padding:10px}
+ .measure-zoom{right:8px;bottom:8px;padding:6px 11px;font-size:13px}
+ .variant-table-wrap .measure-table{font-size:14px}
+ .measure-table td,.measure-table th{padding:9px 11px}
+ .measure-wrap{max-height:70vh}
+ .measure-pick-text{display:none}
+ .measure-pick-dot{display:inline}
+ .measure-table td.measure-pick{padding-inline:8px 12px}
+}
+@media print{.measure-wrap{max-height:none;overflow:visible}.measure-zoom{display:none}}

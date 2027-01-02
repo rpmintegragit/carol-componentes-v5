@@ -51,6 +51,7 @@ import {
   shortName,
   code,
   normalize,
+  hasMeasures,
   type Product,
 } from "@/lib/catalog";
 import { BrandPartners, ContactDetails } from "./showcase";
@@ -72,6 +73,7 @@ import {
 import { apiFetch, DEMO_MODE } from "@/lib/api-client";
 import { friendlyError, installPortugueseValidation } from "@/lib/friendly-error";
 import { CompanyLookup } from "./company-lookup";
+import { ProductMeasures } from "./product-measures";
 import { buildSelection } from "@/lib/selection";
 import { catalogPage, citesCatalog, isCatalogUrl, pageInUrl, pageLabel } from "@/lib/pdf-pages";
 import type { CatalogViewerProps } from "./catalog-viewer";
@@ -1096,6 +1098,17 @@ export default function Experience({
                     ? "Escolha a referência"
                     : "Referência única"}
                 </h2>
+                {hasMeasures(detail) || detail.measures?.drawing ? (
+                  <ProductMeasures
+                    product={detail}
+                    variant={variant}
+                    onSelect={(label) => {
+                      setVariant(label);
+                      setSelectedPhoto("");
+                      setToast("Medida selecionada.");
+                    }}
+                  />
+                ) : (
                 <div className="variant-table-wrap">
                   <table className="spec-table">
                     <thead>
@@ -1147,6 +1160,7 @@ export default function Experience({
                     </tbody>
                   </table>
                 </div>
+                )}
               </>
             )}
             {tab === "Materiais técnicos" && (

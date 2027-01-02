@@ -7,6 +7,7 @@ import "./v4-tema.css";
 import "./hero.css";
 import "./v44.css";
 import "./v45.css";
+import "./measures.css";
 
 export const metadata: Metadata = {
   title: "Carol Componentes Industriais | Joinville",

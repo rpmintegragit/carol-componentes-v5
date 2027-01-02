@@ -1,11 +1,14 @@
 import {catalogApi} from './catalog-api';
+import type {Product} from '../lib/catalog';
+// Este Worker (endereço antigo de avaliação) ainda instala banco vazio com o catálogo inicial; o do domínio não (4.7.3).
+const seed=()=>import('../data/catalog.json').then(m=>m.default as unknown as {products:Product[]});
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
 export default {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
-    const api=await catalogApi(request,env);if(api)return api;
+    const api=await catalogApi(request,env,ctx,{seed});if(api)return api;
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.
