@@ -4,7 +4,7 @@
 // inteiro (1,6 MB, 231 produtos) gastava uns 37 ms a cada produto salvo, e a Cloudflare derrubava
 // parte dessas chamadas com 503. Aqui o admin manda só os produtos que mudaram (até 40) e o D1 troca
 // cada um no lugar (json_set, json_insert, json_remove), com as mesmas regras do catálogo inteiro:
-// id e endereço únicos, até 5.000 produtos, 20.000 medidas e 1,8 MB. A revisão é conferida e a cópia
+// id e endereço únicos, até 5.000 produtos, 20.000 medidas e 1,95 MB (o D1 aceita até 2 MB por linha). A revisão é conferida e a cópia
 // de segurança é feita antes, na mesma transação. O PUT do catálogo inteiro continua para cargas
 // grandes (importação de planilha).
 import type { Product } from '../lib/catalog';
@@ -17,6 +17,9 @@ export type PatchResult = { status: number; data: Record<string, unknown> };
 
 const fail = (status: number, error: string): PatchResult => ({ status, data: { error } });
 const enc = new TextEncoder();
+
+/** Tamanho máximo do catálogo (um registro do D1, que aceita até 2 MB). Era 1,8 MB até a 4.8.0. */
+export const LIMITE_CATALOGO = 1_950_000;
 
 export async function patchCatalog(db: D1Database, stateId: string, body: unknown, validate: (list: unknown) => Product[]): Promise<PatchResult> {
   const b = (body || {}) as { ops?: unknown; revision?: unknown };
@@ -80,7 +83,7 @@ export async function patchCatalog(db: D1Database, stateId: string, body: unknow
   }
   if (total > 5000) return fail(400, 'O catálogo deve conter no máximo 5.000 produtos.');
   if (variants > 20000) return fail(400, 'Limite de 20.000 medidas.');
-  if (bytes > 1_800_000) return fail(413, 'Os dados do catálogo excedem 1,8 MB. Reduza descrições extensas ou divida o acervo antes de importar.');
+  if (bytes > LIMITE_CATALOGO) return fail(413, 'Os dados do catálogo excedem 1,95 MB. Reduza descrições extensas ou divida o acervo antes de importar.');
 
   // 4. grava numa transação: cópia de segurança, trocas no lugar e revisão, tudo conferindo a revisão
   const pos = "(SELECT key FROM json_each(cc_state.payload,'$.products') WHERE json_extract(value,'$.id')=?)";

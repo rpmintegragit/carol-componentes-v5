@@ -1,3 +1,7 @@
+# V5 · anéis DIN 471 e DIN 472 com tabela de medidas e limite do catálogo (vindo da V4 4.8.1) · 02/01/2027 · v5.4.1
+
+- Mesma mudança da V4 4.8.1: DIN 471 (144 referências) e DIN 472 (143) com as cotas do catálogo técnico Carol 01/2027 e o desenho da página; gravação do catálogo aceita até 1,95 MB.
+
 # V5 · tabela de medidas com desenho técnico e 503 ao publicar (vindo da V4 4.8.0) · 02/01/2027 · v5.4.0
 
 - Mesma mudança da V4 4.8.0: a aba "Medidas disponíveis" mostra o desenho técnico grande e nítido (com zoom em tamanho real) e a tabela de cotas por referência; o admin ganha a grade "Tabela de medidas" (colar do Excel, renomear e mover colunas, desenho no tamanho original). Os 49 produtos Merkbak vêm preenchidos com o catálogo Merkbak 2026 (296 de 308 referências; as 12 sem linha no fabricante ficam em branco) e 49 desenhos em 300 dpi.
