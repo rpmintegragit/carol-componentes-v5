@@ -1,3 +1,7 @@
+# V5 · referências refeitas em 7 produtos Carol pelo catálogo 01/2027 (vindo da V4 4.8.2) · 02/01/2027 · v5.4.2
+
+- Mesma mudança da V4 4.8.2: mancais UCPA/UCT/UCFL 200, olhal DIN 580/582, pinos DIN 1481 e DIN 1530 A e punções DIN 9861 D com a lista de referências certa, a tabela de medidas e o desenho da página; a aba Dados técnicos com a tabela quebrada saiu desses produtos e dos anéis.
+
 # V5 · anéis DIN 471 e DIN 472 com tabela de medidas e limite do catálogo (vindo da V4 4.8.1) · 02/01/2027 · v5.4.1
 
 - Mesma mudança da V4 4.8.1: DIN 471 (144 referências) e DIN 472 (143) com as cotas do catálogo técnico Carol 01/2027 e o desenho da página; gravação do catálogo aceita até 1,95 MB.
